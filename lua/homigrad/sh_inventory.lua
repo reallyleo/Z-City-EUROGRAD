@@ -223,112 +223,81 @@ if SERVER then return end
                     local TextDiv = Icon and (#utf8.sub(Text, 17) > 0 and 1.65 or 1.3) or 3
                     Text = utf8.sub(Text, 1, 17) .. "\n" .. utf8.sub(Text, 18)
 
-				local button = vgui.Create("DButton", plyMenu)
-				button:SetText("")
-				button:DockMargin(5, 0, 2, 0)
-				button:SetSize(0,0)
-				--button:SetSize(sizeX / 5.8, sizeY / 5.8)
-				button.Created = CurTime() + (!ent.foundloot[i] and 2 or 0) + count2
-				button.Think = function(self)
-					if self.Created and (self.Created < CurTime()) then
-						self:SetSize(sizeX / 5.8, sizeY / 5.8)
-						self:SetAlpha(0)
-						surface.PlaySound("arc9_eft_shared/generic_mag_pouch_in" .. math.random(7) .. ".ogg")
-						self:AlphaTo(255,0.3,0)
-						ent.foundloot[i] = true
-						self.Created = nil
-					end
-				end
-				
-				button.DoClick = function()
-					if cooldown > CurTime() then return end
+                    local button = vgui.Create("DButton", plyMenu)
+                    button:SetText("")
+                    button:DockMargin(5, 0, 2, 0)
+                    button:SetSize(0, 0)
+                    button.Created = CurTime() + (found and 0 or 2) + delay
+                    button.col1 = 100
 
-					cooldown = CurTime() + 0.5
-					
-					if not functions[tab](ply, ent, i, unpack(thing1)) then
-						local OptionsMenu = DermaMenu() 
-							OptionsMenu:AddOption( "You have item like this", function() end )
-						OptionsMenu:Open()
-						return
-					end
-					if istable(thing) then
-						thing["render"] = {}
-					end
-					
-					surface.PlaySound("arc9_eft_shared/generic_mag_pouch_in" .. math.random(7) .. ".ogg")
-					grid.SoundKD = CurTime() + 0.2
-					button:Remove()
-					TakeItem(tab, i, thing, ent)
-					--timer.Simple(0.5 * math.max(ply:Ping() / 50,1),function()
-					--	--OpenInv(ent)
-					--end)
-				end
+                    function button:Think()
+                        if !self.Created or self.Created > CurTime() then return end
+                        self.Created = nil
 
-				button.DoRightClick = function()
-					if cooldown > CurTime() then return end
+                        self:SetSize(sizeX / 5.8, sizeY / 5.8)
+                        self:SetAlpha(0)
+                        self:AlphaTo(255, 0.3, 0)
+                        surface.PlaySound("arc9_eft_shared/generic_mag_pouch_in" .. math.random(7) .. ".ogg")
 
-					cooldown = CurTime() + 0.5
+                        if IsValid(ent) then ent.foundloot[key] = true end
+                    end
 
-					
-					if not functions[tab](ply, ent, i, unpack(thing1)) then
-						local OptionsMenu = DermaMenu() 
-							OptionsMenu:AddOption( "You have item like this", function() end )
-						OptionsMenu:Open()
-						return
-					end
-					if istable(thing) then
-						thing["render"] = {}
-					end
-					
-					surface.PlaySound("arc9_eft_shared/generic_mag_pouch_in" .. math.random(7) .. ".ogg")
-					grid.SoundKD = CurTime() + 0.2
-					--button:Remove()
-					local OptionsMenu = DermaMenu() 
-						OptionsMenu:AddOption( "Take", function() button:Remove() TakeItem(tab, i, thing, ent) end )
-					OptionsMenu:Open()
-					--timer.Simple(0.5 * math.max(ply:Ping() / 50,1),function()
-					--	--OpenInv(ent)
-					--end)
-				end
+                    function button:DoClick()
+                        if !TryTake(tab, key) then return end
 
-				local name = nameThings(i, thing)
-				button.col1 = 100
-				button.Paint = function(self, w, h)
-					button.col1 = Lerp(0.1, button.col1, button:IsHovered() and 255 or 100)
-					if button:IsHovered() then
-						button.SoundKD = button.SoundKD or 0
-						if (grid.SoundKD or 0) < CurTime() and button.SoundKD < CurTime() then surface.PlaySound("arc9_eft_shared/generic_mag_pouch_out" .. math.random(7) .. ".ogg") end
-						button.SoundKD = CurTime() + 0.1
-					end
+                        self:Remove()
+                        TakeItem(tab, key, ent)
+                    end
 
-					surface.SetDrawColor(button.col1, 0, 0, 15)
-					surface.DrawRect(0, 0, w, h)
-					local Icon, HaveIcon, Overide, Quad = getIconThing(i, thing, tab)
-					if Icon then
-						button.Icon = button.Icon or (isstring(Icon) and Material(Icon)) or Icon -- Ну тут так, без выбора если что материал будет
-					end
+                    function button:DoRightClick()
+                        if !TryTake(tab, key) then return end
 
-					if HaveIcon then
-						if Overide and isnumber( Icon ) then
-							surface.SetTexture(button.Icon)
-						else
-							surface.SetMaterial(button.Icon)
-						end
+                        local OptionsMenu = DermaMenu()
+                        OptionsMenu:AddOption("Take", function()
+                            if IsValid(self) then self:Remove() end
+                            TakeItem(tab, key, ent)
+                        end)
+                        OptionsMenu:Open()
+                    end
+
+                    function button:Paint(w, h)
+                        local hovered = self:IsHovered()
+                        self.col1 = Lerp(0.1, self.col1, hovered and 255 or 100)
+
+                        if hovered then
+                            if (grid.SoundKD or 0) < CurTime() and (self.SoundKD or 0) < CurTime() then
+                                surface.PlaySound("arc9_eft_shared/generic_mag_pouch_out" .. math.random(7) .. ".ogg")
+                            end
+                            self.SoundKD = CurTime() + 0.1
+                        end
+
+                        surface.SetDrawColor(self.col1, 0, 0, 15)
+                        surface.DrawRect(0, 0, w, h)
+
+                        if Icon then
+                            if Override and isnumber(Icon) then
+                                surface.SetTexture(Icon)
+                            else
+                                surface.SetMaterial(Icon)
+                            end
 
                             surface.SetDrawColor(255, 255, 255)
                             surface.DrawTexturedRect(Quad and w / 5 + 5 or -5, 5, Quad and (w / 2 + 2.5) or (w + 10), Quad and h / 1.3 or h - 10)
                         end
 
-					surface.SetDrawColor(button.col1,0,0,button.col1)
-					surface.DrawOutlinedRect(0, 0, w, h, 1)
-					local Text = (tab == "Ammo" and game.GetAmmoName(name)) or language.GetPhrase(name)
-					local SubText = utf8.sub(Text, 17)
-					Text = utf8.sub(Text, 1, 17) .. "\n" .. utf8.sub(Text, 18)
-					draw.DrawText(Text, "ZCity_VerySuperTiny", w / 2, (HaveIcon and h / ((#SubText > 0 and 1.65) or 1.3)) or h / 3, color_white, TEXT_ALIGN_CENTER)
-				end
-				grid:AddItem(button)
-			end
-		end
-	--plyMenu:SlideDown(0.5)
-	end
-end
+                        surface.SetDrawColor(self.col1, 0, 0, self.col1)
+                        surface.DrawOutlinedRect(0, 0, w, h, 1)
+
+                        draw.DrawText(Text, "ZCity_VerySuperTiny", w / 2, h / TextDiv, color_white, TEXT_ALIGN_CENTER)
+                    end
+
+                    grid:AddItem(button)
+                end
+            end
+        --//
+    end
+
+    net.Receive("should_open_inv", function()
+        OpenInv(net.ReadEntity())
+    end)
+--//
