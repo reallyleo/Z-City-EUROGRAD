@@ -619,7 +619,10 @@ function SWEP:Shoot(override)
 	primary.RealAutomatic = primary.RealAutomatic or weapons_Get(self:GetClass()).Primary.Automatic
 	primary.Automatic = primary.RealAutomatic
 	
-	if CLIENT then self:SetClip1(self:GetNWInt("Clip1")) end
+    if CLIENT then
+        local nwclip = self:GetNWInt("Clip1")
+        if nwclip > 0 or self:Clip1() <= 0 then self:SetClip1(nwclip) end
+    end
 	
 	self:PrimaryShoot()
 	self:PrimaryShootPost()
@@ -1156,6 +1159,18 @@ if CLIENT then
 end
 
 hook.Add("Player Think", "suicidingaa", function(ply)
+	if hg.WorkshopBuild then
+		if SERVER and ply:GetNWBool("suiciding", false) then
+			ply:SetNWBool("suiciding", false)
+		end
+
+		if CLIENT and ply.suiciding then
+			ply.suiciding = false
+		end
+
+		return
+	end
+
 	if SERVER then
 		ply:SetNWBool("suiciding", ply.suiciding)
 	end
