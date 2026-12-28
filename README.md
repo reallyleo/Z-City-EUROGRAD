@@ -1,58 +1,69 @@
 <div align="center">
 
-# Z-City
+# EUROGRAD
 
-[![GitHub License](https://img.shields.io/github/license/uzelezz123/Z-City)](LICENSE)
-[![Steam Subscriptions](https://img.shields.io/steam/subscriptions/3657285193)](https://steamcommunity.com/sharedfiles/filedetails/?id=3657285193)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/uzelezz123/Z-City)]()
-[![GitHub Repo stars](https://img.shields.io/github/stars/uzelezz123/Z-City?style=flat)](https://github.com/uzelezz123/Z-City)
-![Discord](https://img.shields.io/discord/1271789595125743727)
+[![License](https://img.shields.io/github/license/reallyleo/Z-City-EUROGRAD)](LICENSE)
+[![Commit activity](https://img.shields.io/github/commit-activity/m/reallyleo/Z-City-EUROGRAD)](https://github.com/reallyleo/Z-City-EUROGRAD/commits)
+[![Stars](https://img.shields.io/github/stars/reallyleo/Z-City-EUROGRAD?style=flat)](https://github.com/reallyleo/Z-City-EUROGRAD)
 
-*Z-City is a GMod addon which modifies character damage and controls. It also features its own custom weapon base and a dedicated gamemode.*
+*A fork of [Z-City](https://github.com/uzelezz123/Z-City), a GMod addon with its own damage system, weapon base and gamemode.*
 
 </div>
 
----
+## What's different
 
-## 🔗 Resources & Links
+**Modes**
+- Active Shooter, a new mode: hide or fight until the SWAT arrives after 5 minutes
+- 9 more jobs in Homicide: Paramedic, Locksmith, Security Guard, Armed Security, Courier, Chem Plant Worker, Firefighter, Vet and Gravedigger
+- Every job starts with its own items
+- Loadouts for the traitor, the gunman and the shooter, you pick your own items
+- You can opt out of being the traitor in the settings
+- More guns in Deathmatch and TDM, and more melee weapons to find in Homicide
 
-- **[🎮 Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3657285193)** - Stable version
-- **[⚙️ 8bit module](https://github.com/uzelezz123/8bit_zcity)** - Compiled version is located in `lua/bin` directory of **this** repository
+**Gameplay**
+- Last stand: a small chance to survive your death, once per life
+- Drop kick doors open by jumping and ragdolling into them
+- Hold E to give up when you are unconscious
+- Pump and auto shotguns remember which shell is loaded in which order, so you can mix them
+- New blood drip sounds
+- Levels go on after 10 and never end
 
-### 🧩 Optional RPC Modules (for clients):
-- **[⚙️ Steam Rich Presence](https://github.com/YuRaNnNzZZ/gmcl_steamrichpresencer/releases/tag/2023.07.20)**
-- **[⚙️ Discord Rich Presence](https://github.com/fluffy-servers/gmod-discord-rpc/releases/tag/1.2.1)**
+**Menus**
+- Blue EUROGRAD look
+- New main menu with your character, stats and level
+- New start, job, role and round end screens
+- New buy menu, loot menu, achievements and weapon bar
 
----
+**Admins**
+- One admin menu for modes, karma and giving items
+- Maximum karma can be set for everybody, a group or one player
 
-## 📦 Versioning
+**Removed**
+- Appearance shop and points, all clothes are free
 
-**Current version:** `1.5.0`
+## Install
 
-Our versioning system follows the **`A.B.cc`** format:
-* **`A`** - Global updates
-* **`B`** - New mechanics and gameplay changes
-* **`cc`** - Fixes and other minor improvements
+1. Install [ULX](https://steamcommunity.com/sharedfiles/filedetails/?id=557962280) and [ULib](https://steamcommunity.com/sharedfiles/filedetails/?id=557962238)
+2. Install [WarFighter's Arsenal](https://steamcommunity.com/sharedfiles/filedetails/?id=3666245817), Deathmatch and the Combine use guns from it
+3. Put this repository in `garrysmod/addons`
+4. Don't use the original Z-City at the same time
 
----
+## Optional
 
-## 💖 Support Us
+- [Steam Rich Presence](https://github.com/YuRaNnNzZZ/gmcl_steamrichpresencer/releases/tag/2023.07.20)
+- [Discord Rich Presence](https://github.com/fluffy-servers/gmod-discord-rpc/releases/tag/1.2.1)
+- [8bit module](https://github.com/uzelezz123/8bit_zcity), already in `lua/bin`
 
-If you want to support the development, you can use the links below:
+## Version
 
-**Donations:**
-- [💳 YooMoney](https://yoomoney.ru/fundraise/17GFEQH326Q.250101) 
-- [🚀 Boosty](https://boosty.to/sadsalat/donate)
+**Current version:** `1.5.0 EU`
 
-**Crypto:**
-| Currency | Address |
-| :--- | :--- |
-| **USDT (TRC20)** | `TYgpaZgHQr6qEgemhHzVvV7AQESiyhHpZD` |
-| **BTC** | `bc1qa8pk9ag6xa5yav2mvlxkra8xk25lg3htgfqh5w` |
-| **ETH (ERC20)** | `0x72AdCCcCEB4E323C64bCF0955A779DD9298E9483` |
+## Credits
 
----
+EUROGRAD by Leo.
 
-## 📜 License
+Z-City by uzelezz, Sadsalat, Mr.Point, Zac90, Deka and Mannytko. Get the original on [GitHub](https://github.com/uzelezz123/Z-City) or the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3657285193). If you want to donate to them, the links are on their GitHub page.
 
-This project is open-source and shared under the **GNU AGPL-3** license. Head over to the [License](LICENSE) file for more information.
+## License
+
+GNU AGPL-3, same as Z-City. This is a changed version of the original, see [License](LICENSE).
