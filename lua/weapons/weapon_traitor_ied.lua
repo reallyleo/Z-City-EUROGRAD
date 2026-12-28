@@ -285,12 +285,11 @@ local function ExplodeTheItem(self,ent)
 
 			local mat = ent:GetMaterialType()
 			if mat == MAT_METAL then
+				local owner = self:GetOwner() -- the ied is gone after the first break
 				local co = coroutine.create(function()
 					local LastShrapnel = SysTime()
 
 					for i = 1, math.Round(ent:GetPhysicsObject():GetMass() * 50) do
-							LastShrapnel = SysTime()
-
 							local dir = VectorRand(-1,1):GetNormalized()--vector_up
 							dir[3] = dir[3] > 0 and math.abs(dir[3] - 0.5) or -math.abs(dir[3] + 0.5)
 							dir:Normalize()
@@ -304,7 +303,7 @@ local function ExplodeTheItem(self,ent)
 								bullet.Force = 0.01
 								bullet.Damage = BlastDamage
 								bullet.AmmoType = "Metal Debris"
-								bullet.Attacker = self:GetOwner()
+								bullet.Attacker = owner
 								bullet.Distance = 205
 								bullet.DisableLagComp = true
 								bullet.Filter = {ent}
@@ -313,10 +312,10 @@ local function ExplodeTheItem(self,ent)
 								ent:FireLuaBullets(bullet, true)
 							end
 
-							LastShrapnel = SysTime() - LastShrapnel
-
-							if LastShrapnel > 0.001 then
+							-- take a break when all of them together took too long, not only one
+							if SysTime() - LastShrapnel > 0.005 then
 								coroutine.yield()
+								LastShrapnel = SysTime()
 							end
 					end
 

@@ -66,7 +66,6 @@ function ENT:ActivateExplosive()
 		local LastShrapnel = SysTime()
 
 		for i = 1, num do
-			LastShrapnel = SysTime()
 			local vecCone = Vector(
 				(i / num) ^ 4 / 5 * 5 * 5 + (math.random(0, 1) and math.random(100) / 100),
 				(i / num) ^ 4 / 2 * 5 + (math.random(0, 1) and math.random(100) / 100),
@@ -79,15 +78,15 @@ function ENT:ActivateExplosive()
 			if not IsValid(self) then return end
 			self:FireLuaBullets(bullet,true)
 
-			LastShrapnel = SysTime() - LastShrapnel
-
-			if LastShrapnel > 0.001 then
+			-- take a break when all of them together took too long, not only one
+			if SysTime() - LastShrapnel > 0.005 then
 				coroutine.yield()
+				LastShrapnel = SysTime()
 			end
-
-			self.ShrapnelDone = true
 			--end
 		end
+
+		self.ShrapnelDone = true
 	end)
 
 	coroutine.resume(co)

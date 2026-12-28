@@ -356,11 +356,29 @@ local math_random, math_Rand = math.random, math.Rand
 
 --\\ Fall damage for NPCs
 	local vecforce = Vector(5000, 5000, -30000)
+
+	-- only remember the npcs, going through every entity each tick was the slowest thing on the server
+	local fallNPCs = {}
+	local function TrackNPC(ent)
+		if IsValid(ent) and ent:IsNPC() and lootNPCs[ent:GetClass()] then
+			fallNPCs[ent] = true
+		end
+	end
+
+	for _, ent in ipairs(ents.GetAll()) do TrackNPC(ent) end -- for lua refresh
+
+	hook.Add("OnEntityCreated", "NPCFallDamageTracker", function(ent)
+		if not ent:IsNPC() then return end
+		timer.Simple(0, function() TrackNPC(ent) end)
+	end)
+
 	hook.Add("Think", "NPCFallDamageTracker", function()
 		if hg_noorganismnpcs:GetBool() then return end
-		for _, npc in ipairs(ents.GetAll()) do
-			if not IsValid(npc) then continue end
-			if not npc:IsNPC() or not lootNPCs[npc:GetClass()] then continue end
+		for npc in pairs(fallNPCs) do
+			if not IsValid(npc) then
+				fallNPCs[npc] = nil
+				continue
+			end
 
 			local zPos = npc:GetPos().z
 			if npc:IsOnGround() then

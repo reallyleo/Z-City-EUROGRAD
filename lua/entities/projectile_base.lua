@@ -240,8 +240,6 @@ if SERVER then
 				local selfowner = self.owner
 				local selfFragmentation = self.Fragmentation
 				for i = 1, self.Fragmentation do
-						LastShrapnel = SysTime()
-
 						local dir = VectorRand(-1,1):GetNormalized()--vector_up
 						dir[3] = dir[3] > 0 and math.abs(dir[3] - 0.5) or -math.abs(dir[3] + 0.5)
 						dir:Normalize()
@@ -267,9 +265,10 @@ if SERVER then
 							self:FireLuaBullets(bullet, true)
 						end
 
-						LastShrapnel = SysTime() - LastShrapnel
-						if LastShrapnel > 0.001 then
+						-- take a break when all of them together took too long, not only one
+						if SysTime() - LastShrapnel > 0.005 then
 							coroutine.yield()
+							LastShrapnel = SysTime()
 						end
 				end
 				self.ShrapnelDone = true

@@ -69,8 +69,6 @@ function ENT:ActivateExplosive()
 		local LastShrapnel = SysTime()
 
 		for i = 1, num do
-			LastShrapnel = SysTime()
-
 			local dir = (ang + Angle(math.Rand(-12, 2), math.Rand(-30, 30), 0)):Forward()
 			dir:Normalize()
 
@@ -88,10 +86,10 @@ function ENT:ActivateExplosive()
 			if not IsValid(self) then return end
 			self:FireLuaBullets(bullet,true)
 
-			LastShrapnel = SysTime() - LastShrapnel
-
-			if LastShrapnel > 0.001 then
+			-- take a break when all of them together took too long, not only one
+			if SysTime() - LastShrapnel > 0.005 then
 				coroutine.yield()
+				LastShrapnel = SysTime()
 			end
 		end
 

@@ -113,17 +113,17 @@ local ExpTypes = {
 		table.Add(bullet.Filter, hg.drums2)
 		local multi = math.min(Mass/5,20)
 
-		co = coroutine.create(function()
+		local co = coroutine.create(function()
 			local LastShrapnel = SysTime()
 			for i = 1, multi*3 do
-				LastShrapnel = SysTime()
 				if not IsValid(Ent) then return end
 				bullet.Dir = Ent:GetAngles():Forward() * math.random(-1,1)
 				bullet.Spread = vecCone * (i / Mass/5)
 				Ent:FireLuaBullets(bullet, true)
-				LastShrapnel = SysTime() - LastShrapnel
-				if LastShrapnel > 0.001 then
+				-- take a break when all of them together took too long, not only one
+				if SysTime() - LastShrapnel > 0.005 then
 					coroutine.yield()
+					LastShrapnel = SysTime()
 				end
 			end
 			Ent.ShrapnelDone = true
@@ -221,17 +221,17 @@ local ExpTypes = {
 		table.Add(bullet.Filter, hg.drums2)
 		local multi = math.min(Mass/5,20)
 
-		co = coroutine.create(function()
+		local co = coroutine.create(function()
 			local LastShrapnel = SysTime()
 			for i = 1, multi*5 do
-				LastShrapnel = SysTime()
 				if not IsValid(Ent) then return end
 				bullet.Dir = Ent:GetAngles():Forward() * math.random(-1,1)
 				bullet.Spread = vecCone * (i / Mass/5)
 				Ent:FireLuaBullets(bullet, true)
-				LastShrapnel = SysTime() - LastShrapnel
-				if LastShrapnel > 0.001 then
+				-- take a break when all of them together took too long, not only one
+				if SysTime() - LastShrapnel > 0.005 then
 					coroutine.yield()
+					LastShrapnel = SysTime()
 				end
 			end
 			Ent.ShrapnelDone = true
