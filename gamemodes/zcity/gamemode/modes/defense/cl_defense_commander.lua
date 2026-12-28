@@ -1,3 +1,5 @@
+local MODE = MODE
+
 local COMMANDER_UI = {
     BACKGROUND_COLOR = Color(0, 0, 0, 180),
     PRIMARY_COLOR = Color(180, 40, 40), 
@@ -925,6 +927,7 @@ end)
 
 net.Receive("npc_defense_start", function()
     COMMANDER_HINT.shownThisRound = false
+    MODE.CardStart = CurTime()
     timer.Simple(2, CheckAndShowCommanderHint)
     print("[DEFENSE] Reset hint status on defense start")
 end)

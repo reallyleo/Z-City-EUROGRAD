@@ -109,6 +109,30 @@ zb.Experience.Bands = {
     },
 }
 
+-- after level 10 every level needs the same amount, so it never ends
+zb.Experience.LevelExp = 3000
+
+-- gives the level, how far you are from 0 to 1, the exp for the next one and the icon
+function zb.Experience.GetLevel( exp )
+    local bands = zb.Experience.Bands
+
+    for i, band in ipairs( bands ) do
+        local start = band.skill[1]
+        if exp < start then continue end
+
+        if i == 1 then
+            local need = zb.Experience.LevelExp
+            local more = math.floor( (exp - start) / need )
+
+            return #bands + more, (exp - start) / need - more, start + (more + 1) * need, band.icon
+        end
+
+        return #bands - i + 1, (exp - start) / (band.skill[2] - start), band.skill[2], band.icon
+    end
+
+    return 1, 0, bands[#bands].skill[2], bands[#bands].icon
+end
+
 local SHTable = zb.Experience
 
 function zb.Experience.GetAwards( self )
@@ -195,6 +219,7 @@ if SERVER then
                     biggest_attacker:GiveSuicides(1)
                 else
                     biggest_attacker:GiveKills(1)
+                    biggest_attacker.RoundKills = (biggest_attacker.RoundKills or 0) + 1
                 end
             end
         end)

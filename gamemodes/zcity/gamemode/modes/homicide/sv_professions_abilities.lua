@@ -17,6 +17,8 @@ end
 
 --\\
 hook.Add("HG_PlayerFootstep_Notify", "HMCD_Professions_Abilities", function(ply, pos, foot, snd, volume, filter)
+	if(hg.HasTraitorSkill(ply, "lightsteps"))then return end
+
 	ply.ProfessionAbility_FootstepsAmt = ply.ProfessionAbility_FootstepsAmt or 0
 	ply.ProfessionAbility_FootstepsAmt = ply.ProfessionAbility_FootstepsAmt + 1
 	
@@ -39,7 +41,7 @@ hook.Add("HG_PlayerFootstep_Notify", "HMCD_Professions_Abilities", function(ply,
 			local recepients = {}
 			
 			for _, recepient_ply in player.Iterator() do
-				if(recepient_ply.Profession == "huntsman" and recepient_ply != ply)then
+				if((recepient_ply.Profession == "huntsman" or hg.HasTraitorSkill(recepient_ply, "tracker")) and recepient_ply != ply)then
 					recepients[#recepients+1] = recepient_ply
 				end
 			end
@@ -72,7 +74,7 @@ hook.Add("PlayerPostThink", "HMCD_Professions_Abilities", function(ply)
 end)
 
 concommand.Add("hg_create_pipebomb", function(ply)
-	if ply:Alive() and not ply.organism.otrub and ply.Profession == "engineer" then
+	if ply:Alive() and not ply.organism.otrub and (ply.Profession == "engineer" or hg.HasTraitorSkill(ply, "bombmaker")) then
 		local have_ammo
 		local have_nails
 
@@ -85,7 +87,7 @@ concommand.Add("hg_create_pipebomb", function(ply)
 			end
 
 			local tbl = hg.ammotypeshuy[name]
-			if tbl.BulletSettings and tbl.BulletSettings.Mass * amt > 50 then
+			if tbl and tbl.BulletSettings and tbl.BulletSettings.Mass * amt > 50 then
 				have_ammo = {name, amt}
 			end
 		end
@@ -102,7 +104,7 @@ concommand.Add("hg_create_pipebomb", function(ply)
 end)
 
 concommand.Add("hg_create_molotov", function(ply)
-	if ply:Alive() and not ply.organism.otrub and ply.Profession == "engineer" then
+	if ply:Alive() and not ply.organism.otrub and (ply.Profession == "engineer" or hg.HasTraitorSkill(ply, "bombmaker")) then
 		local have_barrel_nearby
 		local have_bandage = ply:HasWeapon("weapon_bandage_sh") or ply:HasWeapon("weapon_bigbandage_sh")
 		local have_bottle = ply:HasWeapon("weapon_hg_bottle")
@@ -254,7 +256,12 @@ local function applyProfessionLoadout(ply)
 		if not class then return end
 		if not wepExists(class) then return end
 		if ply:HasWeapon(class) then return end
-		ply:Give(class)
+		local wep = ply:Give(class)
+
+		-- big tools like the shovel get dropped when you switch, so he would lose it right when he spawns
+		if IsValid(wep) then
+			wep.NoHolster = false
+		end
 	end
 	
 	local function enableFlashlightInv()
@@ -316,7 +323,8 @@ local function applyProfessionLoadout(ply)
             giveIfOk("weapon_handcuffs")
             giveIfOk("weapon_handcuffs_key")
             giveWeaponWithAmmo("weapon_taser", 1)
-            giveIfOk("weapon_mp5")
+            -- it was a full auto mp5 before, that was better than what the gunman gets
+            giveIfOk("weapon_glock17")
             giveIfOk("weapon_bandage_sh")
             giveIfOk("weapon_tourniquet")
 	elseif ply.Profession == "courier" then
@@ -325,7 +333,8 @@ local function applyProfessionLoadout(ply)
             enableFlashlightInv()
 	elseif ply.Profession == "huntsman" then
 		ply.HMCD_ProfessionLoadoutGiven = true
-            giveIfOk("weapon_bayonet")
+            -- bayonet is from the meleecity pack, buck is there if you dont have it
+            giveIfOk(wepExists("weapon_bayonet") and "weapon_bayonet" or "weapon_buck200knife")
             giveIfOk("weapon_walkie_talkie")
             enableFlashlightInv()
 	elseif ply.Profession == "locksmith" then
@@ -360,30 +369,54 @@ local function applyProfessionLoadout(ply)
             end
             giveIfOk("weapon_bandage_sh")
             giveIfOk("weapon_painkillers")
+            giveIfOk("weapon_bigconsumable")
+
+            -- the food is random and it could be a drink, so change it to something he can cook
+            -- has to wait a bit or else the client doesnt get the new model
+            timer.Simple(1, function()
+                    local food = IsValid(ply) and ply:GetWeapon("weapon_bigconsumable")
+                    if not IsValid(food) then return end
+
+                    local burger = "models/jordfood/canned_burger.mdl"
+                    food:SetModel(burger)
+                    food:SetCurModel(burger)
+                    food.WorldModel = burger
+            end)
 	elseif ply.Profession == "builder" then
 		ply.HMCD_ProfessionLoadoutGiven = true
             giveIfOk("weapon_hammer")
             giveIfOk("weapon_ducttape")
             enableFlashlightInv()
             giveIfOk("weapon_walkie_talkie")
+	elseif ply.Profession == "firefighter" then
+		ply.HMCD_ProfessionLoadoutGiven = true
+            giveIfOk(wepExists("weapon_hg_fireaxe") and "weapon_hg_fireaxe" or "weapon_hg_axe")
+            giveIfOk("weapon_hg_extinguisher")
+            enableFlashlightInv()
+	elseif ply.Profession == "vet" then
+		ply.HMCD_ProfessionLoadoutGiven = true
+            giveIfOk("weapon_tranquilizer")
+            giveIfOk("weapon_bandage_sh")
+            giveIfOk("weapon_tourniquet")
+
+            -- only 1 dart so he has to be sure who the traitor is
+            local tranq = ply:GetWeapon("weapon_tranquilizer")
+            if IsValid(tranq) then
+                    tranq:SetClip1(1)
+            end
+	elseif ply.Profession == "gravedigger" then
+		ply.HMCD_ProfessionLoadoutGiven = true
+            giveIfOk("weapon_hg_shovel")
+            enableFlashlightInv()
 	end
 
-	if ply.Profession ~= "courier" then
-		if ply.ProfessionAbility_Courier_BaseStaminaMax and ply.organism and ply.organism.stamina then
-			ply.organism.stamina.max = ply.ProfessionAbility_Courier_BaseStaminaMax
-			ply.organism.stamina.regen = ply.ProfessionAbility_Courier_BaseStaminaRegen or ply.organism.stamina.regen
-			ply.ProfessionAbility_Courier_BaseStaminaMax = nil
-			ply.ProfessionAbility_Courier_BaseStaminaRegen = nil
-		end
-	else
-		if ply.organism then
-			ply.organism.stamina = ply.organism.stamina or {}
-			ply.ProfessionAbility_Courier_BaseStaminaMax = ply.ProfessionAbility_Courier_BaseStaminaMax or ply.organism.stamina.max or 140
-			ply.ProfessionAbility_Courier_BaseStaminaRegen = ply.ProfessionAbility_Courier_BaseStaminaRegen or ply.organism.stamina.regen or 1
+	-- before this it changed stamina.max but the game changes it back right away so it did nothing, range is the real one
+	if ply.Profession == "courier" and ply.organism and ply.organism.stamina then
+		local stamina = ply.organism.stamina
 
-			ply.organism.stamina.max = ply.ProfessionAbility_Courier_BaseStaminaMax * 2
-			ply.organism.stamina.regen = ply.ProfessionAbility_Courier_BaseStaminaRegen * 1.25
-		end
+		stamina.range = math.max(stamina.range, 270)
+		stamina[1] = stamina.range
+		stamina.regen = 1.25
 	end
 end
 
@@ -402,10 +435,121 @@ hook.Add("PlayerDeath", "HMCD_Professions_Loadouts", function(ply)
 	end
 end)
 
-hook.Add("RoundStateChange", "HMCD_Professions_Loadouts", function(old, new)
-	if new == 2 then
-		for _, ply in player.Iterator() do
-			ply.HMCD_ProfessionLoadoutGiven = nil
+-- RoundStateChange never gets called anywhere, so people who survived didnt get their job items next round
+hook.Add("ZB_PreRoundStart", "HMCD_Professions_Loadouts", function()
+	for _, ply in player.Iterator() do
+		ply.HMCD_ProfessionLoadoutGiven = nil
+	end
+end)
+
+util.AddNetworkString("HMCD_CookFood")
+util.AddNetworkString("HMCD_ExamineBody")
+
+local function canUseJob(ply, job)
+	if not isHmcdRound() or ply.Profession ~= job then return false end
+	if not ply:Alive() or not ply.organism or ply.organism.otrub then return false end
+	if (ply.HMCD_JobNextUse or 0) > CurTime() then return false end
+
+	ply.HMCD_JobNextUse = CurTime() + 1
+
+	return true
+end
+
+-- it picks a random one every time so it doesnt say the same thing over and over
+local cook_lines = {
+	"Now that's a proper meal.",
+	"Smells good already.",
+	"Much better than eating it cold.",
+	"Cooked just right.",
+	"Still got it.",
+}
+
+local body_lines = {
+	fresh = {
+		"Still warm. Died just now.",
+		"Blood's still wet. This just happened.",
+		"Not even cold yet. Only seconds ago.",
+		"This just happened. Someone could still be close.",
+	},
+	minute = {
+		"Died about a minute ago.",
+		"Starting to cool down. About a minute.",
+		"Hasn't been here long. A minute or so.",
+		"I'd say a minute ago, give or take.",
+	},
+	-- %d is the minutes
+	minutes = {
+		"Died about %d minutes ago.",
+		"Getting cold. About %d minutes, I'd say.",
+		"Been lying here for around %d minutes.",
+		"Going stiff. Dead for about %d minutes.",
+	},
+	alive = {
+		"This one isn't dead.",
+		"No grave for this one yet, still alive.",
+		"Not dead. Not yet, at least.",
+		"This one's still alive.",
+	},
+	unknown = {
+		"Hard to tell when they died.",
+		"No idea how long this one's been here.",
+		"Can't say when this happened.",
+	},
+}
+
+-- cooked food gives stamina when you eat it, the eating part is in weapon_bigconsumable and weapon_smallconsumable
+net.Receive("HMCD_CookFood", function(len, ply)
+	if not canUseJob(ply, "cook") then return end
+
+	local food = ply:GetActiveWeapon()
+	if not MODE.CanCookFood(food) then return end
+
+	food:SetNWBool("Cooked", true)
+	ply:EmitSound("ambient/fire/mtov_flame2.wav", 55, 120, 0.5)
+	ply:Notify(cook_lines[math.random(#cook_lines)], 1, "cook", 0)
+	hg.achievements.AddPlayerAchievement(ply, "cook", 1)
+end)
+
+-- the gravedigger can tell how long the body has been dead for
+hook.Add("PostPlayerDeath", "HMCD_BodyDeathTime", function(ply)
+	local body = ply.RagdollDeath
+
+	if IsValid(body) then
+		body.HMCD_DeathTime = CurTime()
+	end
+end)
+
+net.Receive("HMCD_ExamineBody", function(len, ply)
+	if not canUseJob(ply, "gravedigger") then return end
+
+	local body = MODE.GetBodyInFront(ply)
+	if not body then return end
+
+	local lines = body_lines.alive
+	local minutes = 0
+
+	if body.HMCD_DeathTime then
+		local time = CurTime() - body.HMCD_DeathTime
+		minutes = math.Round(time / 60)
+
+		if time < 30 then
+			lines = body_lines.fresh
+		elseif minutes <= 1 then
+			lines = body_lines.minute
+		else
+			lines = body_lines.minutes
 		end
+	elseif not IsValid(hg.RagdollOwner(body)) then
+		lines = body_lines.unknown
+	end
+
+	ply:Notify(string.format(lines[math.random(#lines)], minutes), 1, "examine_body", 0)
+
+	-- the same body only counts once
+	body.ExaminedBy = body.ExaminedBy or {}
+
+	if lines ~= body_lines.alive and not body.ExaminedBy[ply] then
+		body.ExaminedBy[ply] = true
+		hg.achievements.AddPlayerAchievement(ply, "gravedigger", 1)
 	end
 end)

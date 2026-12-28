@@ -894,7 +894,7 @@ hook.Add("Think", "Fake", function()
 		end
 		local vel = ragdoll:GetVelocity()
 		local vellen = vel:Length()
-		if org.canmove and vellen > 350 and !ply:InVehicle() then
+		if org.canmove and vellen > 350 and !ply:InVehicle() and !ragdoll.dropkick then
 			--[[
 			
 				local defaultBones = {

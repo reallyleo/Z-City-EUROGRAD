@@ -39,8 +39,9 @@
     --//
 
     --\\ Net
-        should_open_inv     server -> client    Entity
+        should_open_inv     server -> client    Entity, UInt8 count, then for each: String tab, String key, Float readyIn, Float length
         ply_take_item       client -> server    String tab, String key, Entity
+        loot_close          client -> server    nothing, you stopped searching
     --//
 
     --\\ Prop inventory example
@@ -298,6 +299,100 @@ local VirtualItems = {
     end)
 --//
 
+--\\ Search
+    -- the server decides when you find something, so you cant take stuff you didnt find yet
+    local StartDelay = 1
+
+    -- keeps what you found so you dont have to search for it again
+    local function StopSearch(ply)
+        local search = ply.loot_search
+        ply.loot_search = nil
+
+        if !search or !IsValid(search.ent) then return end
+
+        local ent = search.ent
+        ent.loot_found = ent.loot_found or {}
+        ent.loot_found[ply] = ent.loot_found[ply] or {}
+
+        for id, time in pairs(search.items) do
+            if time <= CurTime() then ent.loot_found[ply][id] = true end
+        end
+    end
+
+    -- gives {{tab, key}, ...} of everything that can be taken
+    local function GetLootList(ent)
+        local inv = ent.inventory or {}
+        local activeWep = ent:IsPlayer() and ent:GetActiveWeapon()
+        local list = {}
+
+        for class in pairs(inv.Weapons or {}) do
+            if IsValid(activeWep) and activeWep:GetClass() == class then continue end
+            list[#list + 1] = {"Weapons", class}
+        end
+
+        for ammoID in pairs(inv.Ammo or {}) do list[#list + 1] = {"Ammo", ammoID} end
+        for index in pairs(inv.Attachments or {}) do list[#list + 1] = {"Attachments", index} end
+
+        for placement, armor in pairs(ent.armors or {}) do
+            local armorData = hg.armor[placement] and hg.armor[placement][armor]
+            if !armorData or armorData.nodrop then continue end
+            list[#list + 1] = {"Armor", placement}
+        end
+
+        for _, index in ipairs(ent:GetEquipments()) do list[#list + 1] = {"Equipment", index} end
+
+        return list
+    end
+
+    local function StartSearch(ply, ent)
+        StopSearch(ply)
+
+        local isBody = ent:IsPlayer() or ent:IsRagdoll()
+        local found = ent.loot_found and ent.loot_found[ply] or {}
+        local list = GetLootList(ent)
+
+        for _, info in ipairs(list) do
+            info.id = info[1] .. ":" .. info[2]
+            -- hidden traitor stuff takes up to 4 seconds
+            info.length = found[info.id] and 0 or 1 + (isBody and hg.TraitorLoot[info[2]] or 0) * 0.3
+        end
+
+        -- found stuff first, hidden stuff last
+        table.sort(list, function(a, b)
+            if a.length == b.length then return a.id < b.id end
+            return a.length < b.length
+        end)
+
+        local items = {}
+        local time = StartDelay
+
+        for _, info in ipairs(list) do
+            if info.length > 0 then time = time + info.length end
+
+            info.ready = info.length > 0 and time or 0
+            items[info.id] = CurTime() + info.ready
+        end
+
+        ply.loot_search = {ent = ent, items = items}
+
+        return list
+    end
+
+    util.AddNetworkString("loot_close")
+    net.Receive("loot_close", function(len, ply) StopSearch(ply) end)
+
+    hook.Add("Player Spawn", "homigrad-loot-search", function(ply)
+        ply.loot_found = nil
+        ply.loot_search = nil
+    end)
+
+    -- what you found on him alive is still found on his body
+    hook.Add("ItemsTransfered", "homigrad-loot-search", function(ply, ragdoll)
+        ragdoll.loot_found = ply.loot_found
+        ply.loot_found = nil
+    end)
+--//
+
 --\\ Take item
     -- (ply, ent, key), key is always a string from client
     local TakeItem = {}
@@ -416,8 +511,10 @@ local VirtualItems = {
     end
 
     TakeItem["Equipment"] = function(ply, ent, index)
-        local equipIndex = ent:GetEquipments()[tonumber(index) or 0]
-        local Equip = equipIndex and Entity(equipIndex)
+        -- its the entity index and not the place in the table, that one changes when you take something
+        index = tonumber(index)
+
+        local Equip = index and table.HasValue(ent:GetEquipments(), index) and Entity(index)
         if !IsValid(Equip) then return end
 
         Equip:Unwear(ent)
@@ -427,7 +524,7 @@ local VirtualItems = {
     util.AddNetworkString("ply_take_item")
     net.Receive("ply_take_item", function(len, ply)
         if (ply.cooldown_takeitem or 0) > CurTime() then return end
-        ply.cooldown_takeitem = CurTime() + 0.5
+        ply.cooldown_takeitem = CurTime() + 0.4 -- a bit less than on the client, so lag doesnt eat your click
 
         local tab = net.ReadString()
         local key = net.ReadString()
@@ -439,7 +536,16 @@ local VirtualItems = {
         if ent:IsPlayer() and !IsValid(ent.FakeRagdoll) then return end
         if ent:GetPos():Distance(ply:GetPos()) > 125 then return end
 
+        local search = ply.loot_search
+        local id = tab .. ":" .. key
+        if !search or search.ent != ent or !search.items[id] or search.items[id] > CurTime() then return end
+
+        local count = #GetLootList(ent)
+
         Take(ply, ent, key)
+
+        -- only counts if you really took it
+        if #GetLootList(ent) < count then hg.achievements.AddPlayerAchievement(ply, "loot", 1) end
 
         ply:SetNetVar("Inventory", ply.inventory)
         ent:SetNetVar("Inventory", ent.inventory)
@@ -460,10 +566,20 @@ local VirtualItems = {
 
         if ent:IsPlayer() then hg.RenewInv(ent) end
         hg.RenewInv(self)
-        self.cooldown_takeitem = CurTime() + 0.5
+        self.cooldown_takeitem = CurTime() + 0.4
+
+        local list = StartSearch(self, ent)
 
         net.Start("should_open_inv")
             net.WriteEntity(ent)
+            net.WriteUInt(math.min(#list, 255), 8)
+
+            for i = 1, math.min(#list, 255) do
+                net.WriteString(list[i][1])
+                net.WriteString(tostring(list[i][2]))
+                net.WriteFloat(list[i].ready)
+                net.WriteFloat(list[i].length)
+            end
         net.Send(self)
     end
 

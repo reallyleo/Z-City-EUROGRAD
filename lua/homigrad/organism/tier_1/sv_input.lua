@@ -509,6 +509,11 @@ hook.Add("EntityTakeDamage", "homigrad-damage", function(ent, dmgInfo)
 	inf = IsValid(inf.weapon) and inf.weapon or inf
 	if IsValid(inf) then dmgInfo:SetInflictor(inf) end
 	
+	-- firefighter is used to the fire so it hurts him way less
+	if org.isPly and ply.Profession == "firefighter" and dmgInfo:IsDamageType(DMG_BURN) then
+		dmgInfo:ScaleDamage(0.3)
+	end
+
 	local dmg = dmgInfo:GetDamage()
 
 	local bullet = inf.bullet

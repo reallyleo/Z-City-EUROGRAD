@@ -291,7 +291,7 @@ end
 MODE.Type = MODE.Type or "standard"
 MODE.Types = MODE.Types or {}
 MODE.Types.standard = {
-	ChanceFunction = function() return (zb.GetWorldSize() < ZBATTLE_BIGMAP) and 0.05 or 0 end,
+	ChanceFunction = function() return (zb.GetWorldSize() < ZBATTLE_BIGMAP) and (zb.ModesChances["hmcd_standard"] or 0.05) or 0 end,
 	LootTable = MODE.LootTableStandard,
 	Messages = {
 		[3] = "Everyone died.",
@@ -323,24 +323,7 @@ MODE.Types.standard = {
 		ply:SetNetVar("Inventory",inv)
 	end,
 	GunManLoot = function(ply)
-            local concealed_firearms = {
-                    "weapon_px4beretta",
-                    "weapon_cz75",
-                    "weapon_hk_usp",
-                    "weapon_glock17",
-                    "weapon_m1911",
-                    "weapon_ruger",
-                    "weapon_colt9mm",
-                    "weapon_fn45",
-                    "weapon_p220",
-                    "weapon_p99",
-                    "weapon_vp9hk",
-                    "weapon_hkp7",
-                    "weapon_grach"
-            }
-
-            ply:Give(concealed_firearms[math.random(#concealed_firearms)])
-		ply.organism.recoilmul = 1
+		MODE.GiveGunmanKit(ply, "standard")
 	end,
 	PoliceTime = 220,
 	SkillIssue = 4,
@@ -384,7 +367,7 @@ MODE.Types.standard = {
 	end
 }
 MODE.Types.wildwest = {
-	ChanceFunction = function() return (zb.GetWorldSize() < ZBATTLE_BIGMAP) and 0.02 or 0 end,
+	ChanceFunction = function() return (zb.GetWorldSize() < ZBATTLE_BIGMAP) and (zb.ModesChances["hmcd_wildwest"] or 0.02) or 0 end,
 	LootTable = MODE.LootTableStandard,
 	Messages = {
 		[3] = "The dead silence fills the empty city...",
@@ -526,7 +509,7 @@ MODE.Types.wildwest = {
 }
 
 MODE.Types.gunfreezone = {
-	ChanceFunction = function() return (zb.GetWorldSize() < ZBATTLE_BIGMAP) and 0.02 or 0 end,
+	ChanceFunction = function() return (zb.GetWorldSize() < ZBATTLE_BIGMAP) and (zb.ModesChances["hmcd_gunfreezone"] or 0.02) or 0 end,
 	LootTable = MODE.LootTableStandard,
 	Messages = {
 		[3] = "Everyone died.",
@@ -603,7 +586,7 @@ MODE.Types.gunfreezone = {
 }
 
 MODE.Types.soe = {
-	ChanceFunction = function() return (zb.GetWorldSize() >= ZBATTLE_BIGMAP) and 0.05 or 0 end,
+	ChanceFunction = function() return (zb.GetWorldSize() >= ZBATTLE_BIGMAP) and (zb.ModesChances["hmcd_soe"] or 0.05) or 0 end,
 	LootTable = MODE.LootTable,
 	Messages = {
 		[3] = "Everyone died.",
@@ -631,29 +614,7 @@ MODE.Types.soe = {
 		ply:SetNetVar("Inventory",inv)
 	end,
 	GunManLoot = function(ply)
-            local hunting_weapons = {
-                    "weapon_remington870",
-                    "weapon_m590a1",
-                    "weapon_kar98",
-                    "weapon_mini14",
-                    "weapon_doublebarrel",
-                    "weapon_doublebarrel_short",
-                    "weapon_mini14ranchrifle",
-                    "weapon_moss500",
-                    "weapon_ithaca37",
-                    "weapon_maverickshot",
-                    "weapon_izh18"
-            }
-
-            local gun = ply:Give(hunting_weapons[math.random(#hunting_weapons)])
-            if IsValid(gun) and hg and hg.AddAttachmentForce and gun:GetClass() == "weapon_kar98" then
-                    hg.AddAttachmentForce(ply, gun, "optic12")
-            end
-		ply.organism.recoilmul = 1.0
-		local inv = ply:GetNetVar("Inventory")
-		inv["Weapons"]["hg_sling"] = true
-		ply:SetNetVar("Inventory",inv)
-
+		MODE.GiveGunmanKit(ply, "soe")
 		ply:SetNetVar("CurPluv", "pluvboss")
 	end,
 	PoliceTime = 250,
@@ -1253,58 +1214,6 @@ end)
 // ...
 
 
-util.AddNetworkString("HMCD_TraitorDeathState")
-util.AddNetworkString("HMCD_RequestTraitorStatuses")
-
-local HMCD_TraitorRequestCooldown = setmetatable({}, { __mode = "k" })
-local HMCD_TraitorRecipientsCache = {}
-local HMCD_TraitorRecipientsNextRefresh = 0
-local SysTime = SysTime
-
-local function HMCD_GetTraitorRecipients()
-	local now = CurTime()
-	if now < HMCD_TraitorRecipientsNextRefresh then
-		return HMCD_TraitorRecipientsCache
-	end
-
-	local recipients = {}
-	for _, ply in player.Iterator() do
-		if ply.isTraitor and ply.MainTraitor then
-			recipients[#recipients + 1] = ply
-		end
-	end
-
-	HMCD_TraitorRecipientsCache = recipients
-	HMCD_TraitorRecipientsNextRefresh = now + 0.25
-	return recipients
-end
-
-
-function MODE:SendTraitorDeathState(traitor, is_alive)
-    if not traitor.CurAppearance then return end
-    local name = traitor.CurAppearance.AName
-    local recipients = HMCD_GetTraitorRecipients()
-    
-    net.Start("HMCD_TraitorDeathState")
-    net.WriteString(name)
-    net.WriteBool(is_alive)
-    net.Send(recipients)
-end
-
-
-hook.Add("PlayerDeath", "HMCD_TraitorDeathTracking", function(ply, _)
-    if ply.isTraitor then
-        MODE:SendTraitorDeathState(ply, false)
-    end
-end)
-
-
-hook.Add("PlayerSpawn", "HMCD_TraitorSpawnTracking", function(ply)
-    if ply.isTraitor then
-        MODE:SendTraitorDeathState(ply, true)
-    end
-end)
-
 hook.Add("PlayerCanPickupWeapon", "HMCD_TraitorRadioPickup", function( ply, weapon )
     if ply.isTraitor and weapon:GetClass() == "weapon_walkie_talkie" then
         if ply:HasWeapon("weapon_walkie_talkie") then
@@ -1315,32 +1224,6 @@ hook.Add("PlayerCanPickupWeapon", "HMCD_TraitorRadioPickup", function( ply, weap
     end
 end)
 
-net.Receive("HMCD_RequestTraitorStatuses", function(len, ply)
-    if not ply.isTraitor or not ply.MainTraitor then return end
-    local perfStart = HGPerf and HGPerf:Begin() or nil
-    local now = CurTime()
-    if (HMCD_TraitorRequestCooldown[ply] or 0) > now then
-        if HGPerf and perfStart then HGPerf:End("homicide.traitor_statuses.gate", perfStart) end
-        return
-    end
-    HMCD_TraitorRequestCooldown[ply] = now + 0.35
-
-    for _, other_ply in player.Iterator() do
-        if other_ply.isTraitor and other_ply.CurAppearance then
-            local is_alive = other_ply:Alive() and (not other_ply.organism or not other_ply.organism.incapacitated)
-            
-            net.Start("HMCD_TraitorDeathState")
-            net.WriteString(other_ply.CurAppearance.AName)
-            net.WriteBool(is_alive)
-            net.Send(ply)
-        end
-    end
-    if HGPerf and perfStart then
-        local dt = SysTime() - perfStart
-        HGPerf:AddSectionSample("homicide.traitor_statuses", dt)
-        HGPerf:AddNetSample("hmcd.request_traitor_statuses", len or 0, dt)
-    end
-end)
 // ...
 
 function MODE.ShouldStartRoleRound()
@@ -1442,6 +1325,27 @@ function MODE:EndRound()
 			players_alive = players_alive + 1
 		end
 
+	end
+
+	zb.SendEndScreen("homicide", {winner = winner}, function(ply)
+		if(!ply.isTraitor)then
+			local profession = MODE.Professions[ply.Profession]
+
+			return {gunner = ply.isGunner or nil, role = profession and profession.Name}
+		end
+
+		local subrole = MODE.SubRoles[ply.SubRole]
+
+		return {
+			traitor = true,
+			main = ply.MainTraitor or false,
+			role = ply.SubRole == "traitor_loadout" and ply.TraitorLoadoutName or subrole and subrole.Name
+		}
+	end)
+
+	hook.Run("ZB_HomicideEnd", traitors, winner)
+
+	for _, ply in player.Iterator() do
 		ply.isPolice = false
 		ply.isTraitor = false
 		ply.isGunner = false
@@ -1490,6 +1394,8 @@ function MODE:EndRound()
 					traitor:GiveExp( math.random(25,40) )
 					traitor:GiveSkill( math.Rand(0.1,0.3) )
 					traitor:SetPData("zb_hmcd_t_wins",traitor:GetPData("zb_hmcd_t_wins",0) + 1)
+
+					hook.Run("ZB_TraitorWinOrNot", traitor, winner)
 				end
 				PrintMessage(HUD_PRINTTALK, "Every innocent was murdered.")
 			end
@@ -1630,8 +1536,6 @@ hook.Add("RoundStateChange", "ResetNextRoundMainTraitors", function(old, new)
     end
 end)
 
-util.AddNetworkString("HMCD_UpdateTraitorAssistants")
-
 function MODE.SpawnPlayers(spawn_with_subroles)
 	local all_players = player.GetAll()
 	local active_player_count = 0
@@ -1740,33 +1644,13 @@ function MODE.SpawnPlayers(spawn_with_subroles)
                 MODE.Types.supermario.CustomJump(current_ply)
             end
 
-            local sub_role = nil
             if(spawn_with_subroles and MODE.RoleChooseRoundTypes[MODE.Type])then
-                if(current_ply.isTraitor)then
-                    local sub_role_id = MODE.Type == "soe" and (current_ply:GetInfo(MODE.ConVarName_SubRole_Traitor_SOE) or "traitor_default_soe") or (current_ply:GetInfo(MODE.ConVarName_SubRole_Traitor) or "traitor_default")
-					sub_role = sub_role_id
-                end
-
                 if(current_ply.isGunner)then
                     MODE.Types[MODE.Type].GunManLoot(current_ply)
                 end
 
-                if(sub_role)then
-                    if(current_ply.isGunner)then
-
-                    elseif(current_ply.isTraitor)then
-                        local role_info = MODE.SubRoles[sub_role]
-                        if(!role_info or !MODE.RoleChooseRoundTypes[MODE.Type].Traitor[sub_role])then
-                            sub_role = MODE.RoleChooseRoundTypes[MODE.Type].TraitorDefaultRole or "traitor_default"
-                            role_info = MODE.SubRoles[sub_role]
-                        end
-
-                        if(current_ply.MainTraitor)then
-                            local spawn_func = role_info.SpawnFunction
-                            current_ply.SubRole = sub_role
-                            spawn_func(current_ply)
-                        end
-                    end
+                if(current_ply.isTraitor and current_ply.MainTraitor and !current_ply.isGunner)then
+                    MODE.GiveTraitorLoadout(current_ply, MODE.Type)
                 end
             else
                 if(current_ply.isTraitor)then
@@ -1825,13 +1709,12 @@ function MODE.SpawnPlayers(spawn_with_subroles)
                                 local Appearance = other_ply.CurAppearance
                                 local color = Appearance.AColor or color_white
                                 local name = Appearance.AName or "error"
-                                local steamID = other_ply:SteamID() or ""
                                 
                                 if not IsColor(color) then
                                     color = Color(color.r, color.g, color.b)
                                 end
                                 
-                                table.insert(traitor_assistants, {color, name, steamID})
+                                table.insert(traitor_assistants, {color, name})
                             end
                         end
                     end
@@ -1862,20 +1745,6 @@ function MODE.SpawnPlayers(spawn_with_subroles)
                             net.WriteColor(traitor_info[1], false)
                             net.WriteString(traitor_info[2])
                         end
-
-                        timer.Simple(0.5, function()
-                            if IsValid(this_player) and this_player.isTraitor and this_player.MainTraitor then
-                                net.Start("HMCD_UpdateTraitorAssistants")
-                                    net.WriteUInt(#traitor_assistants, 8)
-                                    
-                                    for _, info in ipairs(traitor_assistants) do
-                                        net.WriteColor(info[1])
-                                        net.WriteString(info[2])
-                                        net.WriteString(info[3])
-                                    end
-                                net.Send(this_player)
-                            end
-                        end)
                     end
                     
                     net.WriteString(this_player.Profession or "")
@@ -1889,87 +1758,3 @@ function MODE.SpawnPlayers(spawn_with_subroles)
         end
     end
 end
-
-hook.Add("PlayerSpawn", "HMCD_UpdateTraitorsList", function(ply)
-	if not ply.isTraitor then return end
-	
-	timer.Simple(0.5, function()
-		local traitor_assistants = {}
-		for _, other_ply in player.Iterator() do
-			if other_ply.isTraitor then
-				local Appearance = other_ply.CurAppearance
-				if Appearance then
-					local color = Appearance.AColor or color_white
-					local name = Appearance.AName or "error"
-					local steamID = other_ply:SteamID() or ""
-					
-					if not IsColor(color) then
-						color = Color(color.r, color.g, color.b)
-					end
-					
-					table.insert(traitor_assistants, {color, name, steamID})
-				end
-			end
-		end
-
-		for _, main_traitor in player.Iterator() do
-			if IsValid(main_traitor) and main_traitor.isTraitor and main_traitor.MainTraitor then
-				net.Start("HMCD_UpdateTraitorAssistants")
-				net.WriteUInt(#traitor_assistants, 8)
-				
-				for _, info in ipairs(traitor_assistants) do
-					net.WriteColor(info[1])
-					net.WriteString(info[2])
-					net.WriteString(info[3])
-				end
-				
-				net.Send(main_traitor)
-			end
-		end
-	end)
-end)
-
-hook.Add("PlayerDeath", "HMCD_UpdateTraitorsList", function(ply)
-	if not ply.isTraitor then return end
-	
-	timer.Simple(0.1, function()
-		if IsValid(ply) and ply.CurAppearance then
-			MODE:SendTraitorDeathState(ply, false)
-		end
-		
-		timer.Simple(0.4, function()
-			local traitor_assistants = {}
-			for _, other_ply in player.Iterator() do
-				if other_ply.isTraitor then
-					local Appearance = other_ply.CurAppearance
-					if Appearance then
-						local color = Appearance.AColor or color_white
-						local name = Appearance.AName or "error"
-						local steamID = other_ply:SteamID() or ""
-						
-						if not IsColor(color) then
-							color = Color(color.r, color.g, color.b)
-						end
-						
-						table.insert(traitor_assistants, {color, name, steamID})
-					end
-				end
-			end
-
-			for _, main_traitor in player.Iterator() do
-				if IsValid(main_traitor) and main_traitor.isTraitor and main_traitor.MainTraitor then
-					net.Start("HMCD_UpdateTraitorAssistants")
-					net.WriteUInt(#traitor_assistants, 8)
-					
-					for _, info in ipairs(traitor_assistants) do
-						net.WriteColor(info[1])
-						net.WriteString(info[2])
-						net.WriteString(info[3])
-					end
-					
-					net.Send(main_traitor)
-				end
-			end
-		end)
-	end)
-end)

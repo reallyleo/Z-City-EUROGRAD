@@ -171,7 +171,6 @@ local function MakeDissolver(ent, position, dissolveType)
     Dissolver:SetKeyValue("dissolvetype", dissolveType)
     Dissolver:SetKeyValue("magnitude", 0)
     Dissolver:SetPos(position)
-    Dissolver:SetPhysicsAttacker(ent)
     Dissolver:Spawn()
     ent:SetName(Dissolver.Target)
 	ent:Fire("Open")
@@ -319,6 +318,12 @@ function MODE:EndRound()
 		end
 	end
 
+	local winner = zb:CheckAlive(true)[1]
+
+	zb.SendEndScreen("dm", {}, function(ply)
+		return {won = ply == winner, violent = ply == most_violent_player}
+	end)
+
 	timer.Simple(2,function()
 		net.Start("dm_end")
 		local ent = zb:CheckAlive(true)[1]
@@ -333,8 +338,6 @@ function MODE:EndRound()
 			most_violent_player:GiveSkill(math.Rand(0.2,0.3))
 		end
 
-		net.WriteEntity(IsValid(ent) and ent:Alive() and ent or NULL)
-		net.WriteEntity(IsValid(most_violent_player) and most_violent_player or NULL)
 		net.Broadcast()
 	end)
 end

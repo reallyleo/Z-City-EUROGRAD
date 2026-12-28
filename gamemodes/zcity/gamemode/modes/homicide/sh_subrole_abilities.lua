@@ -95,6 +95,7 @@ function MODE.BreakOtherNeck(ply, other_ply, aim_ent)
 	if(other_ply:Alive())then
 		other_ply:Kill()
 		other_ply:ViewPunch(Angle(0, 0, -10))
+		hg.achievements.AddPlayerAchievement(ply, "neckbreak", 1)
 		
 		aim_ent.organism.spine3 = 1
 		

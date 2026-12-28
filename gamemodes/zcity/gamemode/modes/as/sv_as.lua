@@ -63,86 +63,57 @@ local shooterPlayerModels = {
 	"models/player/masked_shooter04.mdl",
 }
 
-local shooterLoadouts = {
-	{
-		primary = "weapon_ar15",
-		primaryAttachments = { "holo2" },
-		primaryAmmoMul = 2,
-		secondary = "weapon_m9beretta",
-		secondaryAmmoMul = 2,
-		items = { "weapon_bandage_sh", "weapon_melee" }
-	},
-	{
-		primary = "weapon_mp7",
-		primaryAttachments = { "holo1" },
-		primaryAmmoMul = 6,
-		items = { "weapon_bandage_sh", "weapon_melee" }
-	},
-	{
-		primary = "weapon_m16a2",
-		primaryAmmoMul = 2,
-		secondary = "weapon_pl15",
-		secondaryAmmoMul = 2,
-		items = { "weapon_bandage_sh", "weapon_breachcharge", "weapon_melee" }
-	},
-	{
-		primary = "weapon_xm1014",
-		primaryAmmoMul = 4,
-		secondary = "weapon_m45",
-		secondaryAmmoMul = 3,
-		items = { "weapon_bandage_sh", "weapon_medkit_sh", "weapon_melee" }
-	},
-	{
-		secondary = "weapon_glock26",
-		secondaryAttachments = { "holo16", "laser2" },
-		secondaryAmmoMul = 5,
-		items = { "weapon_hg_pipebomb_tpik", "weapon_bombvest", "weapon_bandage_sh", "weapon_melee" }
-	},
-}
+-- everyone gets these, the rest is from the loadout
+local shooterBasics = {"weapon_bandage_sh", "weapon_melee"}
 
-local function AS_GiveShooterLoadout(ply, loadout)
+local function AS_AttachFirst(ply, guns, attachments)
+	for _, gun in ipairs(guns) do
+		for _, att in ipairs(attachments) do
+			if zb.CanAttach(gun:GetClass(), att) then
+				hg.AddAttachmentForce(ply, gun, att)
+				return
+			end
+		end
+	end
+end
+
+local function AS_GiveShooterLoadout(ply, items)
 	if not IsValid(ply) then return end
-	loadout = loadout or table.Random(shooterLoadouts)
-	if not loadout then return end
 
-	local function giveWeapon(class, ammoMul, attachments)
-		if not class or class == "" then return end
-		local wep = ply:Give(class)
-		if not IsValid(wep) then return end
+	local guns = {}
 
-		if attachments and hg and hg.AddAttachmentForce then
-			for _, att in ipairs(attachments) do
-				if att and att ~= "" then
-					hg.AddAttachmentForce(ply, wep, att)
-				end
-			end
-		end
-
-		if ammoMul and wep.GetMaxClip1 and wep.GetPrimaryAmmoType then
-			local maxClip = wep:GetMaxClip1()
-			local ammoType = wep:GetPrimaryAmmoType()
-			if maxClip and maxClip > 0 and ammoType and ammoType >= 0 then
-				ply:GiveAmmo(maxClip * ammoMul, ammoType, true)
-			end
-		end
-
-		return wep
+	for _, class in ipairs(shooterBasics) do
+		ply:Give(class)
 	end
 
-	local primary = giveWeapon(loadout.primary, loadout.primaryAmmoMul, loadout.primaryAttachments)
-	giveWeapon(loadout.secondary, loadout.secondaryAmmoMul, loadout.secondaryAttachments)
-	ply:Give("hg_flashlight")
+	-- the guns have to be first so the attachments have something to go on
+	for _, id in ipairs(items) do
+		local item = MODE.LoadoutItemsByID[id]
 
-	if loadout.items then
-		for _, item in ipairs(loadout.items) do
-			if item and item ~= "" then
-				ply:Give(item)
+		if item.Class and zb.WeaponExists(item.Class) then
+			local wep = ply:Give(item.Class)
+
+			if IsValid(wep) and item.Clips then
+				ply:GiveAmmo(wep:GetMaxClip1() * item.Clips, wep:GetPrimaryAmmoType(), true)
+				table.insert(guns, item.Slot == "primary" and 1 or #guns + 1, wep)
 			end
+		elseif item.Armor then
+			hg.AddArmor(ply, item.Armor)
 		end
 	end
 
-	if IsValid(primary) then
-		ply:SelectWeapon(primary:GetClass())
+	for _, id in ipairs(items) do
+		local item = MODE.LoadoutItemsByID[id]
+
+		if item.Attachments then
+			AS_AttachFirst(ply, guns, item.Attachments)
+		elseif item.Ammo and guns[1] then
+			ply:GiveAmmo(guns[1]:GetMaxClip1() * item.Ammo, guns[1]:GetPrimaryAmmoType(), true)
+		end
+	end
+
+	if guns[1] then
+		ply:SelectWeapon(guns[1]:GetClass())
 	end
 end
 
@@ -206,7 +177,6 @@ function MODE:AssignTeams()
 end
 
 util.AddNetworkString("as_start")
-util.AddNetworkString("as_roundend")
 util.AddNetworkString("as_swat_spawn")
 
 local function AS_GetShooterSpawns()
@@ -341,11 +311,7 @@ function MODE:EndRound()
 		winningTeam = 1
 	end
 
-	timer.Simple(2, function()
-		net.Start("as_roundend")
-		net.WriteUInt(winningTeam, 8)
-		net.Broadcast()
-	end)
+	zb.SendEndScreen("as", {winner = winningTeam})
 end
 
 function MODE:RoundStart()
@@ -375,17 +341,25 @@ function MODE:GiveEquipment()
 			return a:EntIndex() < b:EntIndex()
 		end)
 
-		local loadoutPool = table.Copy(shooterLoadouts)
+		-- the random ones, first role is just the random button
+		local loadoutPool = {}
+		for i = 2, #MODE.LoadoutRoles do
+			local items = MODE.GetLoadoutRoleItems(MODE.LoadoutRoles[i], "as")
+
+			-- without the belt addon the bomber has almost nothing, so dont give that one
+			if MODE.GetLoadoutCost(items) >= 15 then
+				loadoutPool[#loadoutPool + 1] = items
+			end
+		end
 		table.Shuffle(loadoutPool)
 
 		local shooterAssignments = {}
 		for i, ply in ipairs(shooters) do
 			local idx = ((i - 1) % #shooterPlayerModels) + 1
-                        local assignedLoadout = table.Copy(loadoutPool[i] or table.Random(shooterLoadouts) or {})
 
 			shooterAssignments[ply] = {
 				model = shooterPlayerModels[idx],
-                                loadout = assignedLoadout
+				loadout = loadoutPool[(i - 1) % #loadoutPool + 1]
 			}
 		end
 
@@ -428,7 +402,9 @@ function MODE:GiveEquipment()
 						radio.isOn = true
 						radio:SetIsOn(true)
 					end
-					AS_GiveShooterLoadout(ply, shooterLoadout)
+					-- read it here and not earlier, he had the whole countdown to change it
+					local picked = MODE.ParseLoadout(ply:GetInfo("as_shooter_loadout"))
+					AS_GiveShooterLoadout(ply, picked and #picked > 0 and picked or shooterLoadout or {})
 
 					ply:SetSuppressPickupNotices(false)
 					ply.noSound = false

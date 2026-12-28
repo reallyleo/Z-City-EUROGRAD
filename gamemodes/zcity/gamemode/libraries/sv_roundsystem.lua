@@ -72,6 +72,7 @@ hook.Add("CanListenOthers","RoundStartChat",function(output, input, isChat, team
 end)
 
 function zb:EndRound()
+	zb.RoundEndStopped = nil -- so nobody forgets it on
 	zb.ROUND_STATE = 3
 	zb.Roundscount = (zb.Roundscount or 0) + 1
 
@@ -109,6 +110,8 @@ end
 zb.ROUND_TIME = zb.ROUND_TIME or 300
 
 function zb:ShouldRoundEnd()
+	if zb.RoundEndStopped then return false end -- from the admin panel
+
 	local time = zb.ROUND_TIME
 	local shouldroundend = CurrentRound():ShouldRoundEnd()
 	if shouldroundend ~= false then
@@ -350,6 +353,11 @@ function zb.AddCurrentModePlayed()
 	zb.AddModePlaytime(name, 1)
 end
 
+-- the homicide types have their own chances
+function zb.GetChanceKey(name)
+	return zb.modes.hmcd and zb.modes.hmcd.Types and zb.modes.hmcd.Types[name] and "hmcd_" .. name or name
+end
+
 function zb.GetChance(name, addtbl)
 	local mode = zb:GetMode(name)
 	local tbl = zb.modes[mode]
@@ -379,6 +387,8 @@ function zb.WeightedChanceMode(modes_chances)
 		newchancestbl[name] = newchance
 		weight = weight + newchance * 100
 	end
+
+	if weight < 1 then return "hmcd" end -- every mode is off
 
 	local random = math.random(weight)
 
@@ -461,6 +471,14 @@ end
 
 function zb.GetModesInfo()
 	local modesInfo = {}
+	local available = {}
+
+	for _, name in ipairs(zb.GetAvailableModes()) do available[name] = true end
+
+	-- some modes turn their own chance off when the map is too big or small
+	local function OnMap(name, chance)
+		return available[name] and (chance > 0 or zb.ModesChances[zb.GetChanceKey(name)] == 0) or false
+	end
 
 	for name, mode in pairs(zb.modes) do
 		if mode.Types then
@@ -475,6 +493,7 @@ function zb.GetModesInfo()
 					description = mode.Description or "",
 					forBigMaps = mode.ForBigMaps or false,
 					canlaunch = (mode:CanLaunch() and 1 or 0),
+					onmap = OnMap(name2, chance),
 					chance = chance,
 					chanceCanChange = canChangeChance,
 					chanceIsDynamic = isDynamicChance
@@ -491,6 +510,7 @@ function zb.GetModesInfo()
 				description = mode.Description or "",
 				forBigMaps = mode.ForBigMaps or false,
 				canlaunch = (mode:CanLaunch() and 1 or 0),
+				onmap = OnMap(name, chance),
 				chance = chance,
 				chanceCanChange = canChangeChance,
 				chanceIsDynamic = isDynamicChance
@@ -533,6 +553,7 @@ function zb.SendRoundListToClient(ply)
 	net.Start("ZB_SendRoundList")
 		net.WriteTable(zb.RoundList)
 		net.WriteString(zb.nextround or "")
+		net.WriteString(forcemodeconvar:GetString())
 	net.Send(ply)
 end
 
@@ -605,7 +626,8 @@ function zb:RoundStart()
 		zb.RerollChances()
 	end
 
-	nextMode = table.remove(zb.RoundList, 1)
+	-- the queue waits while one mode is played every round
+	nextMode = forcemode ~= "random" and forcemode or table.remove(zb.RoundList, 1)
 
 	local currentMode = mode.Type or round
 
@@ -774,6 +796,7 @@ COMMANDS.setforcemode = {
 		if not args[1] or (not zb:GetMode(args[1]) and args[1]~="random") then return end
 		ply:ChatPrint(args[1])
 		forcemode = args[1]
+		forcemodeconvar:SetString(forcemode) -- or its gone after one round
 		if args[1] ~= "random" then
 			NextRound(args[1])
 		end

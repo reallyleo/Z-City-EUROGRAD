@@ -73,6 +73,12 @@ function MODE:RoundStart()
 end
 
 function MODE:EndRound()
+	local winner = self:CheckAlivePlayers()[1]
+
+	zb.SendEndScreen("lastalive", {word = " survived"}, function(ply)
+		return {won = ply == winner}
+	end)
+
 	timer.Simple(2, function()
 		net.Start("scugarena_end")
 		local ent = self:CheckAlivePlayers()[1]
@@ -80,7 +86,6 @@ function MODE:EndRound()
 			ent:GiveExp(math.random(150,200))
 			ent:GiveSkill(math.Rand(0.2,0.3))
 		end
-		net.WriteEntity(IsValid(ent) and ent:Alive() and ent or NULL)
 		net.Broadcast()
 	end)
 end

@@ -9,7 +9,7 @@ if SERVER then
 		if not IsValid(ply) or not ply:Alive() then return end
 
 		local org = ply.organism
-		if not org or not org.otrub then return end
+		if not org or not org.otrub or org.laststand then return end
 
 		ply.hg_giveup_next = ply.hg_giveup_next or 0
 		if ply.hg_giveup_next > CurTime() then return end
@@ -91,7 +91,7 @@ hook.Add("HUDPaint", "hg_giveup_countdown", function()
 	local gb = Lerp(p, 255, 0)
 	local col = Color(255, gb, gb, a)
 
-	draw.SimpleText(string.format("%.1fs", remaining), "GiveUpCountdown", ScrW() / 2, ScrH() / 2, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+	draw.SimpleText(string.format("%.1fs", remaining), "GiveUpCountdown", ScrW() / 2, ScrH() * 0.6, col, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
 	if otrub and not usedThisOtrub and holdAccum >= 2 then
 		usedThisOtrub = true

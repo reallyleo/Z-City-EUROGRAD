@@ -89,22 +89,32 @@ function plyMeta:GetExp()
 
 end
 
+util.AddNetworkString("zb_level_up")
+
+function plyMeta:LevelUp( level )
+    net.Start("zb_level_up")
+        net.WriteUInt( level, 16 )
+    net.Send( self )
+end
+
 function plyMeta:GiveExp( ammout )
 
     local steamID64 = self:SteamID64()
 
     if !zb.Experience or !zb.Experience.PlayerInstances or !zb.Experience.PlayerInstances[steamID64] then return end
 
+    local old_level = zb.Experience.GetLevel( zb.Experience.PlayerInstances[steamID64].experience or 0 )
+
     zb.Experience.PlayerInstances[steamID64].experience =  math.max( (zb.Experience.PlayerInstances[steamID64].experience or 0) + ammout, 0 )
+
+    local level = zb.Experience.GetLevel( zb.Experience.PlayerInstances[steamID64].experience )
+    if level > old_level then self:LevelUp( level ) end
 
 	local updateQuery = mysql:Update("zb_experience")
 		updateQuery:Update("experience", self:GetExp(),0)
 		updateQuery:Where("steamid", steamID64)
 	updateQuery:Execute()
 
-    local points = math.min(ammout / 5, 10) * (1 + (self.EA_HasAccess and self:EA_HasAccess() and 2 or 0))
-    local mul = math.min(player.GetCount() / 10, 1)
-    self:PS_AddPoints(math.Round(points * mul,0))
     --self:SetNWInt( "experience", exp + ammout )
 end
 
@@ -227,7 +237,7 @@ net.Receive("zb_xp_get",function(len,ply)
         --print( ply:GetExp() )
         net.WriteEntity( get_ply )
         net.WriteFloat( get_ply:GetSkill() )
-        net.WriteInt( get_ply:GetExp(), 19 )
+        net.WriteInt( get_ply:GetExp(), 32 )
     net.Send(ply)
 
 end)

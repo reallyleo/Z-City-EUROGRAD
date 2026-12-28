@@ -342,6 +342,11 @@ net.Receive("RoundInfo", function()
 					CurrentRound():EndRound()
 				end
 			elseif zb.ROUND_STATE == 1 then
+				if IsValid(hmcdEndMenu) then
+					hmcdEndMenu:Close()
+					hmcdEndMenu = nil
+				end
+
 				if CurrentRound().RoundStart then
 					CurrentRound():RoundStart()
 				end

@@ -53,3 +53,7 @@ PLUGIN.Name = "RolePlus"
 PLUGIN.Description = "Adds subroles"
 PLUGIN.Version = 1
 
+-- checks the skill from traitors loadout, on client it only works for yourself
+function hg.HasTraitorSkill(ply, id)
+	return ply.isTraitor and ply.SubRole == "traitor_loadout" and ply.TraitorSkills and ply.TraitorSkills[id] or false
+end

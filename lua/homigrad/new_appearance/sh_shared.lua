@@ -1,7 +1,4 @@
 hg.Appearance = hg.Appearance or {}
-hg.PointShop = hg.PointShop or {}
-local PLUGIN = hg.PointShop
-PLUGIN.Items = PLUGIN.Items or {}
 -- Validate function for custom name
 local allowed = {
 	' ',
@@ -36,20 +33,6 @@ local function GenerateRandomName(iSex)
 end
 
 hg.Appearance.GenerateRandomName = GenerateRandomName
--- Check access to all
-local access = {}
---["STEAM_0:1:163575696"] = true -- distac our custom model creator
-local hg_appearance_access_for_all = ConVarExists("hg_appearance_access_for_all") and GetConVar("hg_appearance_access_for_all") or CreateConVar("hg_appearance_access_for_all", 1, {FCVAR_REPLICATED, FCVAR_NEVER_AS_STRING, FCVAR_ARCHIVE}, "Toggle free items in appearance for everyone", 0, 1)
-if SERVER then
-	cvars.AddChangeCallback("hg_appearance_access_for_all", function(convar_name, value_old, value_new) SetGlobalBool("hg_appearance_access_for_all", hg_appearance_access_for_all:GetBool()) end)
-	SetGlobalBool("hg_appearance_access_for_all", hg_appearance_access_for_all:GetBool())
-end
-
-local function GetAccessToAll(ply)
-	return GetGlobalBool("hg_appearance_access_for_all") or ply:IsSuperAdmin() or ply:IsAdmin() or access[ply:SteamID()]
-end
-
-hg.Appearance.GetAccessToAll = GetAccessToAll
 -- Appearance models
 local PlayerModels = {
 	[1] = {},
@@ -362,64 +345,43 @@ end
 hg.Appearance.Bodygroups = hg.Appearance.Bodygroups or {
 	HANDS = {
 		[1] = {
-			["None"] = {"hands", false},
+			["None"] = {"hands"},
 		},
 		[2] = {
-			["None"] = {"hands", false},
+			["None"] = {"hands"},
 		},
 	}
 }
 
---lua_run Player(682):PS_AddItem("Standard_BodyGroups_Wool fingerless")
-local function AppAddBodygroup(strBodyGroup, strName, strStringID, bFemale, bPointShop, bDonateOnly, fCost, psModel, psBodygroups, psSubmats, psStrNameOveride)
-	local pointShopID = "Standard_BodyGroups_" .. (psStrNameOveride or strName)
+local function AppAddBodygroup(strBodyGroup, strName, strStringID, bFemale)
+	local iSex = bFemale and 2 or 1
+
 	hg.Appearance.Bodygroups[strBodyGroup] = hg.Appearance.Bodygroups[strBodyGroup] or {}
-	hg.Appearance.Bodygroups[strBodyGroup][bFemale and 2 or 1] = hg.Appearance.Bodygroups[strBodyGroup][bFemale and 2 or 1] or {}
-	hg.Appearance.Bodygroups[strBodyGroup][bFemale and 2 or 1][strName] = {
-		strStringID,
-		bPointShop,
-		ID = pointShopID
-	}
-
-	PLUGIN:CreateItem(pointShopID, string.NiceName(strName), psModel or "models/zcity/gloves/degloves.mdl", psBodygroups, 0, Vector(0, 0, 0), fCost, bDonateOnly, psSubmats or {})
+	hg.Appearance.Bodygroups[strBodyGroup][iSex] = hg.Appearance.Bodygroups[strBodyGroup][iSex] or {}
+	hg.Appearance.Bodygroups[strBodyGroup][iSex][strName] = {strStringID}
 end
 
-local function AddBodygroupsFunc()
-	AppAddBodygroup("HANDS", "Gloves", "reggloves_FIN_M", false, true, true, 300, "models/zcity/gloves/degloves.mdl", 0)
-	AppAddBodygroup("HANDS", "Gloves", "reggloves_FIN_F", true, true, true, 300, "models/zcity/gloves/degloves.mdl", 0)
-	AppAddBodygroup("HANDS", "Gloves fingerless", "reggloves_outFIN_M", false, true, true, 300, "models/zcity/gloves/degloves.mdl", 1)
-	AppAddBodygroup("HANDS", "Gloves fingerless", "reggloves_outFIN_F", true, true, true, 300, "models/zcity/gloves/degloves.mdl", 1)
-	AppAddBodygroup("HANDS", "Skilet", "sceletgloves_FIN_M", false, true, true, 399, "models/zcity/gloves/degloves.mdl", 0, {
-		[0] = "distac/gloves/sceletgloves"
-	})
+AppAddBodygroup("HANDS", "Gloves", "reggloves_FIN_M", false)
+AppAddBodygroup("HANDS", "Gloves", "reggloves_FIN_F", true)
+AppAddBodygroup("HANDS", "Gloves fingerless", "reggloves_outFIN_M", false)
+AppAddBodygroup("HANDS", "Gloves fingerless", "reggloves_outFIN_F", true)
+AppAddBodygroup("HANDS", "Skilet", "sceletgloves_FIN_M", false)
+AppAddBodygroup("HANDS", "Skilet", "sceletgloves_FIN_F", true)
+AppAddBodygroup("HANDS", "Skilet fingerless", "sceletgloves_outFIN_M", false)
+AppAddBodygroup("HANDS", "Skilet fingerless", "sceletgloves_outFIN_F", true)
+AppAddBodygroup("HANDS", "Winter", "wingloves_FIN_M", false)
+AppAddBodygroup("HANDS", "Winter", "wingloves_FIN_F", true)
+AppAddBodygroup("HANDS", "Winter fingerless", "wingloves_outFIN_M", false)
+AppAddBodygroup("HANDS", "Winter fingerless", "wingloves_outFIN_F", true)
+AppAddBodygroup("HANDS", "Bikers gloves", "biker_gloves_M", false)
+AppAddBodygroup("HANDS", "Bikers gloves", "biker_gloves_F", true)
+AppAddBodygroup("HANDS", "Bikers wool", "bikerwool_gloves_M", false)
+AppAddBodygroup("HANDS", "Bikers wool", "bikerwool_gloves_F", true)
+AppAddBodygroup("HANDS", "Wool fingerless", "wool_glove_M", false)
+AppAddBodygroup("HANDS", "Wool fingerless", "wool_gloves_F", true)
+AppAddBodygroup("HANDS", "Mitten wool", "mittenwool_M", false)
+AppAddBodygroup("HANDS", "Mitten wool", "mittenwool_F", true)
 
-	AppAddBodygroup("HANDS", "Skilet", "sceletgloves_FIN_F", true, true, true, 399, "models/zcity/gloves/degloves.mdl", 0, {
-		[0] = "distac/gloves/sceletgloves"
-	})
-
-	AppAddBodygroup("HANDS", "Skilet fingerless", "sceletgloves_outFIN_M", false, true, true, 399, "models/zcity/gloves/degloves.mdl", 1, {
-		[0] = "distac/gloves/sceletgloves"
-	})
-
-	AppAddBodygroup("HANDS", "Skilet fingerless", "sceletgloves_outFIN_F", true, true, true, 399, "models/zcity/gloves/degloves.mdl", 1, {
-		[0] = "distac/gloves/sceletgloves"
-	})
-
-	AppAddBodygroup("HANDS", "Winter", "wingloves_FIN_M", false, true, true, 300, "models/zcity/gloves/degloves.mdl", 2, nil, "Bikers")
-	AppAddBodygroup("HANDS", "Winter", "wingloves_FIN_F", true, true, true, 300, "models/zcity/gloves/degloves.mdl", 2, nil, "Bikers")
-	AppAddBodygroup("HANDS", "Winter fingerless", "wingloves_outFIN_M", false, true, true, 300, "models/zcity/gloves/degloves.mdl", 3, nil, "Bikers fingerless")
-	AppAddBodygroup("HANDS", "Winter fingerless", "wingloves_outFIN_F", true, true, true, 300, "models/zcity/gloves/degloves.mdl", 3, nil, "Bikers fingerless")
-	AppAddBodygroup("HANDS", "Bikers gloves", "biker_gloves_M", false, true, true, 300, "models/zcity/gloves/degloves.mdl", 5)
-	AppAddBodygroup("HANDS", "Bikers gloves", "biker_gloves_F", true, true, true, 300, "models/zcity/gloves/degloves.mdl", 5)
-	AppAddBodygroup("HANDS", "Bikers wool", "bikerwool_gloves_M", false, true, true, 399, "models/zcity/gloves/degloves.mdl", 6, nil)
-	AppAddBodygroup("HANDS", "Bikers wool", "bikerwool_gloves_F", true, true, true, 399, "models/zcity/gloves/degloves.mdl", 6, nil)
-	AppAddBodygroup("HANDS", "Wool fingerless", "wool_glove_M", false, true, true, 300, "models/zcity/gloves/degloves.mdl", 7, nil)
-	AppAddBodygroup("HANDS", "Wool fingerless", "wool_gloves_F", true, true, true, 300, "models/zcity/gloves/degloves.mdl", 7, nil)
-	AppAddBodygroup("HANDS", "Mitten wool", "mittenwool_M", false, true, true, 300, "models/zcity/gloves/degloves.mdl", 8, nil)
-	AppAddBodygroup("HANDS", "Mitten wool", "mittenwool_F", true, true, true, 300, "models/zcity/gloves/degloves.mdl", 8, nil)
-end
-
-hook.Add("ZPointshopLoaded", "AddBodygroups", AddBodygroupsFunc)
 -- SkeletonTable
 hg.Appearance.SkeletonAppearanceTable = {
 	AModel = "Male 07",

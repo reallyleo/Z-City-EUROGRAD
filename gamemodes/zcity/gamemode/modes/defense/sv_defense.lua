@@ -575,6 +575,19 @@ end
 function MODE:EndRound()
     net.Start("npc_defense_roundend")
     net.Broadcast()
+
+    if self.WaveCompleted and (self.Wave or 0) >= (self.TotalWaves or 6) then
+        for _, ply in player.Iterator() do
+            if ply:Team() ~= TEAM_SPECTATOR then hg.achievements.SetPlayerAchievement(ply, "defense", 1) end
+        end
+    end
+
+    zb.SendEndScreen("defense", {
+        wave = self.Wave or 0,
+        waves = self.TotalWaves or 6,
+        held = (self.WaveCompleted and (self.Wave or 0) >= (self.TotalWaves or 6)) or false
+    })
+
     self:EndWave()
     self:ClearPlayerRoles()
     self:ClearAllTimers()

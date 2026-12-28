@@ -113,7 +113,12 @@ function MODE:GiveEquipment()
 			inv["Weapons"]["hg_sling"] = true
 			ply:SetNetVar("Inventory",inv)
 
+			local subclass = ply.subClass -- the class removes it so save it here
 			ply:SetPlayerClass(ply:Team() == 1 and "Combine" or "Rebel")
+
+			if subclass then
+				ply.EndScreenRole = string.upper(subclass[1]) .. string.sub(subclass, 2)
+			end
 
 			timer.Simple(0.1,function()
 				ply.noSound = false
@@ -134,7 +139,6 @@ end
 function MODE:CanSpawn()
 end
 
-util.AddNetworkString("hl2dm_roundend")
 function MODE:EndRound()
 	local team0, team1, winnerteam = 0, 0, 0
 	for _, ply in player.Iterator() do
@@ -154,11 +158,8 @@ function MODE:EndRound()
 		winnerteam = 3 -- everybody died
 	end
 	--print("Endround winnerteam ", winnerteam)
+	zb.SendEndScreen("hl2dm", {winner = winnerteam})
 	self:ClearPlayerRoles()
-	timer.Simple(2,function()
-		net.Start("hl2dm_roundend")
-		net.Broadcast()
-	end)
 end
 
 function MODE:PlayerDeath(ply)

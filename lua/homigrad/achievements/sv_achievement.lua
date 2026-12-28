@@ -88,8 +88,11 @@ end
 
 local replacement_img = "homigrad/vgui/models/star.png"
 
-function hg.achievements.CreateAchievementType(key, needed_value, start_value, description, name, img, showpercent)
+-- secret ones only show the description when you have it
+function hg.achievements.CreateAchievementType(key, needed_value, start_value, description, name, img, showpercent, secret)
     img = img or replacement_img
+
+    local old = hg.achievements.achievements_data.created_achevements[key]
     hg.achievements.achievements_data.created_achevements[key] = {
         start_value = start_value,
         needed_value = needed_value,
@@ -98,6 +101,8 @@ function hg.achievements.CreateAchievementType(key, needed_value, start_value, d
         img = img,
         key = key,
         showpercent = showpercent,
+        secret = secret,
+        order = old and old.order or table.Count(hg.achievements.achievements_data.created_achevements) + 1, -- so the list is always the same
     }
 end
 
@@ -131,6 +136,12 @@ local function isAchievementCompleted(ply, key, val)
     return val >= ach.needed_value and (hg.achievements.achievements_data.player_achievements[ply:SteamID64()][key].value or 0) < val
 end
 
+function hg.achievements.HasAchievement(ply, key)
+    local ach = hg.achievements.GetAchievementInfo(key)
+
+    return ach and (hg.achievements.GetPlayerAchievement(ply, key).value or 0) >= ach.needed_value or false
+end
+
 util.AddNetworkString("hg_NewAchievement")
 
 function hg.achievements.SetPlayerAchievement(ply, key, val)
@@ -140,7 +151,12 @@ function hg.achievements.SetPlayerAchievement(ply, key, val)
     local playerAchievements = hg.achievements.achievements_data.player_achievements[steamID]
     playerAchievements[key] = playerAchievements[key] or {}
 
-    if isAchievementCompleted(ply, key, val) then
+    -- you cant lose it if you already have it
+    if hg.achievements.HasAchievement(ply, key) then return end
+
+    local completed = isAchievementCompleted(ply, key, val)
+
+    if completed then
         local ach = hg.achievements.achievements_data.created_achevements[key]
         net.Start("hg_NewAchievement")
             net.WriteString(ach.name)
@@ -149,6 +165,23 @@ function hg.achievements.SetPlayerAchievement(ply, key, val)
     end
 
     playerAchievements[key].value = val
+
+    if completed then
+        hg.achievements.SaveToSQL(ply)
+
+        if key ~= "collector" then hg.achievements.CheckCollector(ply) end
+    end
+end
+
+function hg.achievements.CheckCollector(ply)
+    local done = 0
+
+    for key in pairs(hg.achievements.GetAchievements()) do
+        if key ~= "collector" and hg.achievements.HasAchievement(ply, key) then done = done + 1 end
+    end
+
+    local needed = hg.achievements.GetAchievementInfo("collector").needed_value
+    hg.achievements.SetPlayerAchievement(ply, "collector", math.min(done, needed))
 end
 
 function hg.achievements.AddPlayerAchievement(ply, key, val)
@@ -171,45 +204,106 @@ end)
 
 //if !hg.init_ach then
     -- braindeath
-    hg.achievements.CreateAchievementType("brain",1,0,"Die from hypoxia.","I will definitely survive...", nil, false)
+    hg.achievements.CreateAchievementType("brain",1,0,"Die from hypoxia.","I will definitely survive...", "vgui/icons/ico_manitol.png", false)
     -- death from drugs
-    hg.achievements.CreateAchievementType("drugs",1,0,"Die from opioids overdose.","Overstimulated", nil, false)
+    hg.achievements.CreateAchievementType("drugs",1,0,"Die from opioids overdose.","Overstimulated", "vgui/icons/ico_fent.png", false)
     -- TERMINATOR
-    hg.achievements.CreateAchievementType("illbeback",3,0,"Get shot in the head and get up alive.","I'll be back", nil, true)
+    hg.achievements.CreateAchievementType("illbeback",3,0,"Get shot in the head and get up alive.","I'll be back", "vgui/icons/helmet.png", false)
     -- kill everyone
-    hg.achievements.CreateAchievementType("killemall",1,0,"Kill everyone being a traitor and win the round\nplayers on the server should be more than 9.","Kill Em All", nil, false)
+    hg.achievements.CreateAchievementType("killemall",1,0,"Kill everyone as the traitor (10+ players).","Kill Em All", "vgui/wep_jack_hmcd_axe", false)
     -- russian roulette
-    hg.achievements.CreateAchievementType("deadlygambling",10,0,"Survive 10 games of Russian roulette in one life.","Deadly Gambling", nil, true)
+    hg.achievements.CreateAchievementType("deadlygambling",5,0,"Survive 5 games of Russian roulette in one life.","Deadly Gambling", "vgui/hud/357fmj.png", true)
     -- lobotomized kill
-    hg.achievements.CreateAchievementType("lobotomygaming",1,0,"Kill the traitor while having brain damage","Hydrogen bomb vs Lobotomized patient", nil, false)
+    hg.achievements.CreateAchievementType("lobotomygaming",1,0,"Kill the traitor while having brain damage.","Hydrogen bomb vs Lobotomized patient", "vgui/wep_jack_hmcd_brick", false)
     -- hot potato
-    hg.achievements.CreateAchievementType("hotpotato",1,0,"Kill the traitor using his own grenade","Hot Potato", nil, false)
+    hg.achievements.CreateAchievementType("hotpotato",1,0,"Kill the traitor using his own grenade.","Hot Potato", "vgui/wep_jack_hmcd_oldgrenade", false)
     -- please calm down
-    hg.achievements.CreateAchievementType("bking", 1, 0, "Something terrible happened on that plane...", "Sir please calm down", nil, false)
+    hg.achievements.CreateAchievementType("bking", 1, 0, "Something terrible happened on that plane...", "Sir please calm down", "pluv/toosilly.png", false, true)
+    -- homicide
+    hg.achievements.CreateAchievementType("firstblood",1,0,"Win a round as the traitor.","They drew first blood", "vgui/icons/ico_buck120.png", false)
+    hg.achievements.CreateAchievementType("yippee",1,0,"Kill the traitor as the gunman.","Yippee-ki-yay, mazafaka!!!", "vgui/icons/ico_berreta_m9.png", false)
+    hg.achievements.CreateAchievementType("kungfu",1,0,"Win as the traitor with an empty loadout.","I know kung fu", "vgui/wep_jack_hmcd_hands.png", false)
+    hg.achievements.CreateAchievementType("disguise",1,0,"Win as the traitor after using Disguise.","Identity theft is not a joke, Jim!", "vgui/icons/ballisticmask", false)
+    hg.achievements.CreateAchievementType("neckbreak",5,0,"Break 5 necks.","You are already dead", "pluv/pluvdead.png", true)
+    hg.achievements.CreateAchievementType("cook",10,0,"Cook 10 meals as the cook.","Let him cook", "vgui/icons/ico_pan.png", true)
+    hg.achievements.CreateAchievementType("gravedigger",10,0,"Examine 10 bodies as the gravedigger.","I see dead people", "vgui/icons/ico_shovel.png", true)
+    -- any mode
+    hg.achievements.CreateAchievementType("loot",50,0,"Loot 50 items.","STICKY FINGERS!", "zbattle/paw_hmcd.png", true)
+    hg.achievements.CreateAchievementType("survivor",25,0,"Survive 25 rounds.","Still alive", "vgui/wep_jack_hmcd_bandage.png", true)
+    -- other modes
+    hg.achievements.CreateAchievementType("dmwin",1,0,"Win a Deathmatch.","There can be only one", "vgui/icons/ico_winchester1984.png", false)
+    hg.achievements.CreateAchievementType("scugwin",1,0,"Win a Slug Arena round.","Wawa", "pluv/pluv.png", false)
+    hg.achievements.CreateAchievementType("defuse",5,0,"Defuse 5 bombs in Counter-Strike.","The bomb has been defused", "vgui/wep_jack_hmcd_c4_charge", true)
+    hg.achievements.CreateAchievementType("defense",1,0,"Beat every wave in NPC Defense.","You shall not pass!", "vgui/icons/riothelm.png", false)
+    -- keep it last
+    hg.achievements.CreateAchievementType("collector",10,0,"Get 10 other achievements.","Gotta catch 'em all", nil, true)
 
     //hg.init_ach = true
 //end
 
 local roundply = 0
+local victims = 0 -- everyone who isnt a traitor
 
 hook.Add("ZB_StartRound","hg_killemall_Acchivment",function()
     roundply = 0
+    victims = 0
     for k,v in player.Iterator() do
+        v.TraitorKills = 0
+        if v:Team() == TEAM_SPECTATOR then continue end
         roundply = roundply + 1
+        v.InRound = true
+        if not v.isTraitor then victims = victims + 1 end
     end
 end)
 
-hook.Add("ZB_TraitorWinOrNot","hg_killemall_Acchivment",function(ply,winner)
-    --if gmod.GetGamemode() ~= "zcity" then return end
+-- ZB_TraitorWinOrNot only runs when the traitors pick their roles, this one runs every round
+hook.Add("ZB_HomicideEnd","hg_killemall_Acchivment",function(traitors,winner)
+    if winner ~= 1 then return end
 
-    if winner == 1 and (ply.TraitorKills or 0 >= roundply - 1) and roundply >= 10 then
-        hg.achievements.SetPlayerAchievement(ply,"killemall",1)
+    for _, ply in ipairs(traitors) do
+        if victims > 0 then
+            hg.achievements.SetPlayerAchievement(ply,"firstblood",1)
+            if ply.EmptyLoadout then hg.achievements.SetPlayerAchievement(ply,"kungfu",1) end
+            if ply.UsedDisguise then hg.achievements.SetPlayerAchievement(ply,"disguise",1) end
+        end
+
+        if (ply.TraitorKills or 0) >= victims and roundply >= 10 then
+            hg.achievements.SetPlayerAchievement(ply,"killemall",1)
+        end
     end
+end)
+
+hook.Add("ZB_PreRoundStart","hg_round_Acchivment",function()
+    for _, ply in player.Iterator() do
+        ply.EmptyLoadout = nil
+        ply.UsedDisguise = nil
+        ply.InRound = nil
+    end
+end)
+
+hook.Add("ZB_EndRound","hg_round_Acchivment",function()
+    if roundply < 2 then return end
+
+    for _, ply in player.Iterator() do
+        -- only if you were there from the start
+        if ply.InRound and ply:Alive() and ply:Team() ~= TEAM_SPECTATOR then
+            hg.achievements.AddPlayerAchievement(ply,"survivor",1)
+        end
+
+        ply.InRound = nil
+    end
+
+    local key = zb.CROUND == "dm" and "dmwin" or zb.CROUND == "scugarena" and "scugwin"
+    if not key then return end
+
+    -- if the time ran out and there are more alive then nobody won
+    local alive = zb:CheckAlive(true)
+    if #alive == 1 then hg.achievements.SetPlayerAchievement(alive[1],key,1) end
 end)
 
 hook.Add("PlayerDeath", "hg_killemall_Acchivment", function(ply)
     local ach = hg.achievements.GetPlayerAchievement(ply,"deadlygambling")
-    if ach["value"] ~= 10 and ach["value"] ~= 0 then
+    if (ach["value"] or 0) ~= 0 then
         hg.achievements.SetPlayerAchievement(ply, "deadlygambling", 0)
     end
 
@@ -219,6 +313,10 @@ hook.Add("PlayerDeath", "hg_killemall_Acchivment", function(ply)
                 hg.achievements.SetPlayerAchievement(ply.ZBestAttacker, "lobotomygaming", 1)
             end
             
+            if ply.ZBestAttacker.isGunner then
+                hg.achievements.SetPlayerAchievement(ply.ZBestAttacker, "yippee", 1)
+            end
+
             if IsValid(ply.ZBestInflictor) and ply.ZBestInflictor.ishggrenade and ply.ZBestInflictor.owner2 == ply and IsValid(ply.ZBestInflictor.owner) then
                 hg.achievements.SetPlayerAchievement(ply.ZBestInflictor.owner, "hotpotato", 1)
             end
@@ -251,7 +349,7 @@ hook.Add("HG_OnOtrub","hg_illbeback_Acchivment",function(ply)
     if ply:IsRagdoll() then
         ply = hg.RagdollOwner(ply)
     end
-    if hg.achievements.GetPlayerAchievement(ply,"illbeback")["value"] == 1 and ply.illbeback > CurTime() then
+    if hg.achievements.GetPlayerAchievement(ply,"illbeback")["value"] == 1 and (ply.illbeback or 0) > CurTime() then
         hg.achievements.SetPlayerAchievement(ply,"illbeback",2)
     end
 end)
@@ -302,6 +400,5 @@ hook.Add("HG_PlayerSay","burgerking",function(ply, txtTbl, txt)
 
     if bking["sir"] and bking["please"] and bking["calm down"] then
         hg.achievements.SetPlayerAchievement(ply,"bking",1)
-		ply:PS_AddItem("burger king crown")
     end
 end)

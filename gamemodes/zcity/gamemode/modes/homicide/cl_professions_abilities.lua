@@ -106,7 +106,7 @@ hook.Add("PostDrawTranslucentRenderables", "HMCD_Professions_Abilities", functio
 		coroutine.resume(MODE.CoroutineFootStepsArrangement)
 	end
 
-	if(MODE.IsRoundTypeSuitableForProfessions() and LocalPlayer().Profession == "huntsman")then
+	if(MODE.IsRoundTypeSuitableForProfessions() and (LocalPlayer().Profession == "huntsman" or hg.HasTraitorSkill(LocalPlayer(), "tracker")))then
 		local frame_time = FrameTime()
 		
 		if(LocalPlayer():Crouching())then
@@ -161,7 +161,7 @@ hook.Add("radialOptions", "EngineerCraft", function()
     local ply = LocalPlayer()
     local organism = ply.organism or {}
 
-    if ply:Alive() and not organism.otrub and ply.Profession == "engineer" then
+    if ply:Alive() and not organism.otrub and (ply.Profession == "engineer" or hg.HasTraitorSkill(ply, "bombmaker")) then
 		-- pipe bomb
 		local have_ammo
 		local have_nails
@@ -175,7 +175,7 @@ hook.Add("radialOptions", "EngineerCraft", function()
 			end
 
 			local tbl = hg.ammotypeshuy[name]
-			if tbl.BulletSettings and tbl.BulletSettings.Mass * amt > 50 then
+			if tbl and tbl.BulletSettings and tbl.BulletSettings.Mass * amt > 50 then
 				have_ammo = true
 			end
 		end
@@ -223,6 +223,29 @@ local function isDoorLocked(ent)
 
 	return ent:GetNWBool("HMCD_LocksmithLocked", false)
 end
+
+hook.Add("radialOptions", "HMCD_CookFood", function()
+	local ply = LocalPlayer()
+	if not ply:Alive() or ply.organism and ply.organism.otrub or ply.Profession ~= "cook" then return end
+	if not MODE.CanCookFood(ply:GetActiveWeapon()) then return end
+
+	hg.radialOptions[#hg.radialOptions + 1] = {function()
+		net.Start("HMCD_CookFood")
+		net.SendToServer()
+	end, "Cook food"}
+end)
+
+hook.Add("radialOptions", "HMCD_ExamineBody", function()
+	local ply = LocalPlayer()
+	if not ply:Alive() or ply.organism and ply.organism.otrub or ply.Profession ~= "gravedigger" then return end
+
+	if not MODE.GetBodyInFront(ply) then return end
+
+	hg.radialOptions[#hg.radialOptions + 1] = {function()
+		net.Start("HMCD_ExamineBody")
+		net.SendToServer()
+	end, "Examine body"}
+end)
 
 hook.Add("radialOptions", "LocksmithDoors", function()
 	local ply = LocalPlayer()

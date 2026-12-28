@@ -174,6 +174,12 @@ if SERVER then
 		end
 
 		org.satiety = org.satiety + 25/5
+
+		-- if the cook made it then you get some stamina back every bite
+		if self:GetNWBool("Cooked", false) then
+			org.stamina[1] = math.min(org.stamina[1] + 25, org.stamina.max)
+		end
+
 		owner:ViewPunch(ang_eat)
 		
 		ent:EmitSound( self.WaterModel[self.WorldModel] and "snd_jack_hmcd_drink"..math.random(3)..".wav" or "snd_jack_hmcd_eat"..math.random(4)..".wav", 60, math.random(95, 105))

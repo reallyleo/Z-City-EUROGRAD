@@ -62,165 +62,6 @@ end
 local posadd = 0
 local posaddSWAT = 0
 local shooterWaitHintAlpha = 0
-local CreateEndMenu
-net.Receive("as_roundend", function()
-	local winner = net.ReadUInt(8)
-	CreateEndMenu(winner)
-end)
-
-local colGray = Color(85, 85, 85, 255)
-local colRed = Color(130, 10, 10)
-local colRedUp = Color(160, 30, 30)
-local colBlue = Color(10, 10, 160)
-local colBlueUp = Color(40, 40, 160)
-local col = Color(255, 255, 255, 255)
-local colSpect1 = Color(75, 75, 75, 255)
-local colSpect2 = Color(255, 255, 255)
-local colorBG = Color(55, 55, 55, 255)
-local colorBGBlacky = Color(40, 40, 40, 255)
-local blurMat = Material("pp/blurscreen")
-local Dynamic = 0
-BlurBackground = BlurBackground or hg.DrawBlur
-
-if IsValid(hmcdEndMenu) then
-	hmcdEndMenu:Remove()
-	hmcdEndMenu = nil
-end
-
-CreateEndMenu = function(winner)
-	if IsValid(hmcdEndMenu) then
-		hmcdEndMenu:Remove()
-		hmcdEndMenu = nil
-	end
-
-	Dynamic = 0
-	hmcdEndMenu = vgui.Create("ZFrame")
-
-	local soundPath
-	if winner == 0 then
-		soundPath = "ambient/alarms/warningbell1.wav"
-	else
-		soundPath = "ambient/alarms/warningbell1.wav"
-	end
-
-	surface.PlaySound(soundPath)
-
-	local sizeX, sizeY = ScrW() / 2.5, ScrH() / 1.2
-	local posX, posY = ScrW() / 1.3 - sizeX / 2, ScrH() / 2 - sizeY / 2
-	hmcdEndMenu:SetPos(posX, posY)
-	hmcdEndMenu:SetSize(sizeX, sizeY)
-	hmcdEndMenu:MakePopup()
-	hmcdEndMenu:SetKeyboardInputEnabled(false)
-	hmcdEndMenu:ShowCloseButton(false)
-
-	local closebutton = vgui.Create("DButton", hmcdEndMenu)
-	closebutton:SetPos(5, 5)
-	closebutton:SetSize(ScrW() / 20, ScrH() / 30)
-	closebutton:SetText("")
-	closebutton.DoClick = function()
-		if IsValid(hmcdEndMenu) then
-			hmcdEndMenu:Close()
-			hmcdEndMenu = nil
-		end
-	end
-
-	closebutton.Paint = function(self, w, h)
-		surface.SetDrawColor(122, 122, 122, 255)
-		surface.DrawOutlinedRect(0, 0, w, h, 2.5)
-		surface.SetFont("ZB_InterfaceMedium")
-		surface.SetTextColor(col.r, col.g, col.b, col.a)
-		local lengthX, lengthY = surface.GetTextSize("Close")
-		surface.SetTextPos(lengthX - lengthX / 1.1, 4)
-		surface.DrawText("Close")
-	end
-
-	hmcdEndMenu.PaintOver = function(self, w, h)
-		surface.SetFont("ZB_InterfaceMediumLarge")
-		surface.SetTextColor(col.r, col.g, col.b, col.a)
-
-		local title
-		if winner == 0 then
-			title = "Active Threat Wins"
-		elseif winner == 1 then
-			title = "Civilians Win"
-		else
-			title = "Round Over"
-		end
-
-		local lengthX, lengthY = surface.GetTextSize(title)
-		surface.SetTextPos(w / 2 - lengthX / 2, 20)
-		surface.DrawText(title)
-	end
-
-	local DScrollPanel = vgui.Create("DScrollPanel", hmcdEndMenu)
-	DScrollPanel:SetPos(10, 80)
-	DScrollPanel:SetSize(sizeX - 20, sizeY - 90)
-
-	for i, ply in player.Iterator() do
-		if ply:Team() == TEAM_SPECTATOR then continue end
-
-		local row = vgui.Create("DButton", DScrollPanel)
-		row:SetSize(100, 50)
-		row:Dock(TOP)
-		row:DockMargin(8, 6, 8, -1)
-		row:SetText("")
-
-		row.Paint = function(self, w, h)
-			local isWinner = ply:Team() == winner
-			local alive = ply:Alive()
-
-			local col1 = isWinner and colBlue or colRed
-			local col2 = isWinner and colBlueUp or colRedUp
-
-			if not alive then
-				col1 = colGray
-				col2 = colSpect1
-			end
-
-			surface.SetDrawColor(col1.r, col1.g, col1.b, col1.a)
-			surface.DrawRect(0, 0, w, h)
-			surface.SetDrawColor(col2.r, col2.g, col2.b, col2.a)
-			surface.DrawRect(0, h / 2, w, h / 2)
-
-			local nameColor = ply:GetPlayerColor():ToColor()
-			surface.SetFont("ZB_InterfaceMediumLarge")
-
-			local nameText = ply:GetPlayerName() or "Disconnected"
-			local lengthX, lengthY = surface.GetTextSize(nameText)
-			surface.SetTextColor(0, 0, 0, 255)
-			surface.SetTextPos(w / 2 + 1, h / 2 - lengthY / 2 + 1)
-			surface.DrawText(nameText)
-
-			surface.SetTextColor(nameColor.r, nameColor.g, nameColor.b, nameColor.a)
-			surface.SetTextPos(w / 2, h / 2 - lengthY / 2)
-			surface.DrawText(nameText)
-
-			local statusColor = colSpect2
-			surface.SetFont("ZB_InterfaceMediumLarge")
-			surface.SetTextColor(statusColor.r, statusColor.g, statusColor.b, statusColor.a)
-
-			local status
-			if not alive then
-				status = " - dead"
-			elseif isWinner then
-				status = " - survived"
-			else
-				status = ""
-			end
-
-			local statusLenX, statusLenY = surface.GetTextSize(nameText .. status)
-			surface.SetTextPos(15, h / 2 - statusLenY / 2)
-			surface.DrawText(ply:Name() .. status)
-		end
-	end
-
-	timer.Simple(10, function()
-		if IsValid(hmcdEndMenu) then
-			hmcdEndMenu:Close()
-			hmcdEndMenu = nil
-		end
-	end)
-end
 
 function MODE:HUDPaint()
 	local sw, sh = ScrW(), ScrH()
@@ -235,15 +76,20 @@ function MODE:HUDPaint()
 		surface.DrawRect(0, 0, sw, sh)
 	end
 
+	-- opens after the intro text is gone
+	if waitingShooter and CurTime() >= startTime + 8.5 and CurTime() < shooterSpawnTime then
+		self.OpenShooterLoadout()
+	end
+
 	local hintTarget = (waitingShooter and CurTime() >= startTime + 8.5) and 1 or 0
 	shooterWaitHintAlpha = math.Approach(shooterWaitHintAlpha, hintTarget, FrameTime() * 2)
-	if shooterWaitHintAlpha > 0 then
+	if shooterWaitHintAlpha > 0 and not IsValid(AS_LoadoutMenu) then
 		local a = 160 * shooterWaitHintAlpha
 		draw.SimpleText("You will spawn in after the countdown.", "UnconsciousHint", sw / 2, sh / 2 - 10, Color(200, 200, 200, a), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 		draw.SimpleText("Drink water while you wait.", "UnconsciousHint", sw / 2, sh / 2 + 10, Color(200, 200, 200, a), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	end
 
-	if shooterSpawnTime > CurTime() then
+	if shooterSpawnTime > CurTime() and not IsValid(AS_LoadoutMenu) then
 		posadd = Lerp(FrameTime() * 5, posadd or 0, startTime + 7.3 < CurTime() and 0 or -sw * 0.4)
 
 		local timeLeft = shooterSpawnTime - CurTime()
@@ -295,23 +141,14 @@ function MODE:HUDPaint()
 		local teamId = ply:Team()
 		local teamData = teams[teamId]
 		if teamData then
-			draw.SimpleText("ZBattle | Active Threat Response", "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.1, Color(0, 162, 255, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-			local roleColor = teamData.color1
-			roleColor.a = 255 * fade
-			draw.SimpleText("You are " .. teamData.name, "ZB_HomicideMediumLarge", sw * 0.5, sh * 0.5, roleColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-			local objColor = teamData.color2
-			objColor.a = 255 * fade
-			draw.SimpleText(teamData.objective, "ZB_HomicideMedium", sw * 0.5, sh * 0.9, objColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		end
-
-		if hg.PluvTown.Active then
-			surface.SetMaterial(hg.PluvTown.PluvMadness)
-			surface.SetDrawColor(255, 255, 255, math.random(175, 255) * fade / 2)
-			surface.DrawTexturedRect(sw * 0.25, sh * 0.44 - ScreenScale(15), sw / 2, ScreenScale(30))
-
-			draw.SimpleText("SOMEWHERE IN PLUVTOWN", "ZB_ScrappersLarge", sw / 2, sh * 0.44 - ScreenScale(2), Color(0, 0, 0, 255 * fade), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+			zb.DrawRoleCard({
+				Layout = "ZB_RoleHalf",
+				Mode = "ZBattle | Active Threat Response",
+				Role = teamData.name,
+				Color = teamData.color1,
+				Goal = teamData.objective,
+				Fade = fade,
+			})
 		end
 	end
 

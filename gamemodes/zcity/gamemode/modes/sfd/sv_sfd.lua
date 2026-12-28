@@ -155,10 +155,14 @@ function MODE:CanSpawn()
 end
 
 function MODE:EndRound()
+	local winner = zb:CheckAlive(true)[1]
+
+	zb.SendEndScreen("sfd", {}, function(ply)
+		return {won = ply == winner}
+	end)
+
 	timer.Simple(2,function()
 		net.Start("supfight_end")
-		local ent = zb:CheckAlive(true)[1]
-		net.WriteEntity(IsValid(ent) and ent:Alive() and ent or NULL)
 		net.Broadcast()
 	end)
 end

@@ -46,95 +46,102 @@ function WS.GetWeaponTable( ply )
     return FormatedTable
 end
 
-local scrW, scrH = ScrW(), ScrH()
+-- same blue as the EUROGRAD in the main menu
+local clr_blue = Color(0, 100, 255)
+local gradient_d = Material("vgui/gradient-d")
 
-local AcsentColor = Color(0,100,255)
-local gradient_u = Material("vgui/gradient-d")
+local FADE_IN, FADE_OUT, OPEN_TIME, FLASH_TIME = 0.12, 0.2, 0.15, 0.2
+
+-- how far every weapon is open, 0 is only the name and 1 is with the icon
+local opened = setmetatable({}, {__mode = "k"})
+local last_wep
+
+local function DrawSlot( wep, x, y, w, h, open, selected )
+    local alpha = WS.Transparent
+    local light = 43 * (1 - open)
+
+    surface.SetDrawColor( light, light, light, alpha * Lerp(open, 235, 205) )
+    surface.DrawRect( x, y, w, h )
+    surface.SetDrawColor( light + 12, light + 12, light + 12, alpha * 235 )
+    surface.DrawRect( x, y + h - 2, w, 2 )
+
+    if open > 0 then
+        surface.SetDrawColor( clr_blue.r, clr_blue.g, clr_blue.b, alpha * open * 200 )
+        surface.SetMaterial( gradient_d )
+        surface.DrawTexturedRect( x, y, w, h )
+        surface.SetDrawColor( clr_blue.r, clr_blue.g, clr_blue.b, alpha * open * 155 )
+        surface.DrawOutlinedRect( x, y, w, h, 2 )
+    end
+
+    WS.DrawText( WS.GetPrintName(wep), "HomigradFontSmall", x + w / 2, y + 2.5, color_white, TEXT_ALIGN_CENTER )
+
+    if open > 0 and wep.DrawWeaponSelection then
+        -- so the icon doesnt go out of it while its opening, the info box in the corner has to wait for it too
+        if open < 1 then render.SetScissorRect( x, y, x + w, y + h, true ) end
+        wep:DrawWeaponSelection( x + 5, y + ScrH() * 0.03, w - 10, ScrH() * 0.12, alpha * open * 255 )
+        render.SetScissorRect( 0, 0, 0, 0, false )
+    end
+
+    -- when you take it
+    local flash = 1 - (CurTime() - (WS.FlashTime or 0)) / FLASH_TIME
+
+    if selected and flash > 0 then
+        surface.SetDrawColor( 255, 255, 255, alpha * flash * 90 )
+        surface.DrawRect( x, y, w, h )
+    end
+end
 
 function WS.WeaponSelectorDraw( ply )
-    if not IsValid( ply ) or not ply:Alive() or GetGlobalBool("RadialInventory", false) then return end
-    if WS.Show < CurTime() then 
-        WS.SelectedSlot = WS.LastSelectedSlot 
+    if not IsValid( ply ) or not ply:Alive() or GetGlobalBool("RadialInventory", false) then WS.Transparent = 0 return end
+
+    local show = WS.Show >= CurTime()
+
+    if not show then
+        WS.SelectedSlot = WS.LastSelectedSlot
         WS.SelectedSlotPos = -1
-        
-        return 
+
+        if WS.Transparent <= 0 then return end
     end
+
     local Weapons = WS.GetWeaponTable( ply )
-    local SelectedWep = WS.GetSelectedWeapon()
-    if not IsValid(SelectedWep) then return end
-    WS.Transparent = LerpFT( 0.2, WS.Transparent, math.min( WS.Show - CurTime(), 1 ) )
-    --draw.RoundedBox(0,(scrW / 2)-10,(scrH *0.15),20,20, color_red )
-    local SuperAmmout = 0
-    local AmmoutSlots = 0
+    local SelectedWep = show and WS.GetSelectedWeapon() or last_wep
+    if not IsValid(SelectedWep) then WS.Transparent = 0 return end
+    last_wep = SelectedWep
+
+    local just_opened = WS.Transparent <= 0
+    WS.Transparent = math.Approach( WS.Transparent, show and 1 or 0, FrameTime() / (show and FADE_IN or FADE_OUT) )
+
+    local scrW, scrH = ScrW(), ScrH()
+    local sizeX, gap = scrW * 0.1, 3
+    local slots = {}
+
     for i = 0, #Weapons do
-        local slotTbl = Weapons[i]
-        if table.Count(slotTbl) < 1 then continue end
-        AmmoutSlots = AmmoutSlots + 1
+        if table.Count(Weapons[i]) > 0 then slots[#slots + 1] = i end
     end
 
-
-    for i = 0, #Weapons do
+    for index, i in ipairs(slots) do
         local slotTbl = Weapons[i]
-        if table.Count(slotTbl) < 1 then continue end
-        local sizeX = scrW*0.1
-        local position = scrW/2 + ( ( SuperAmmout -  (AmmoutSlots/2)) * sizeX )
-        
-        WS.DrawText( i+1, "HomigradFontMedium", position + sizeX/2, scrH*0.02, ColorAlpha(color_white,WS.Transparent*255) ,TEXT_ALIGN_CENTER )
-        
-        --  draw.RoundedBox(
-        --      1,
-        --      position,
-        --      (scrH *0.01),
-        --      sizeX,
-        --      (scrH *0.02), 
-        --      ColorAlpha(color_black,WS.Transparent*255) 
-        --  )
-        --if slotTbl and table.Count(slotTbl) < 0 then continue end
-        local Ammout = 0
-        local lastPos = 0
-        for Id = 0, #slotTbl do
-            wepId = Id
-            local wep = slotTbl[wepId]
-            if not wep then continue end
-            --print(wepId,wep)
-            local sizeH = SelectedWep == wep and (scrH *0.12) or (scrH *0.025)
-            local LastSelected = 0
-            if slotTbl[wepId-1] and SelectedWep == slotTbl[wepId-1] then
-                lastPos = (scrH *0.095) 
-            end
-            draw.RoundedBox(
-                0,
-                position,
-                (scrH * 0.025) * (Ammout) + (scrH * 0.05) + lastPos,
-                sizeX,
-                sizeH, 
-                ColorAlpha(color_black,WS.Transparent*205) 
-            )
-            draw.RoundedBox(
-                0,
-                position,
-                ((scrH * 0.025) * (Ammout) + (scrH * 0.05) + lastPos) + sizeH-2,
-                sizeX,
-                2, 
-                ColorAlpha(color_black,WS.Transparent*205) 
-            )
-            surface.SetDrawColor( 0, 100, 255, WS.Transparent*( SelectedWep == wep and 200 or 0 )  )
-            surface.SetMaterial( gradient_u )
-            surface.DrawTexturedRect( position, (scrH * 0.025) * (Ammout) + (scrH * 0.05) + lastPos, sizeX, sizeH )
-            if SelectedWep == wep then
-                surface.SetDrawColor( 0, 100, 255, WS.Transparent*155 )
-	            surface.DrawOutlinedRect( position, (scrH * 0.025) * (Ammout) + (scrH * 0.05) + lastPos, sizeX, sizeH, 2 )
-            end
-            local sizeHi = (scrH *0.025) * (Ammout) + (scrH * 0.05) + lastPos
-            sizeHi = sizeHi + 2.5
-            WS.DrawText( WS.GetPrintName(wep), "HomigradFontSmall", position + sizeX/2, sizeHi, ColorAlpha(color_white,WS.Transparent*255) ,TEXT_ALIGN_CENTER )
-            Ammout = Ammout + 1
+        local x = math.Round( scrW / 2 + (index - 1 - #slots / 2) * sizeX )
+        local y = math.Round( scrH * 0.05 )
 
-            if SelectedWep == wep and wep.DrawWeaponSelection then
-                wep:DrawWeaponSelection(position + 5, (scrH * 0.025) * (Ammout) + (scrH * 0.055) + lastPos, sizeX - 10, sizeH, WS.Transparent*255)
-            end
+        WS.DrawText( i + 1, "HomigradFontMedium", x + sizeX / 2, scrH * 0.02, color_white, TEXT_ALIGN_CENTER )
+
+        for Id = 0, #slotTbl do
+            local wep = slotTbl[Id]
+            if not wep then continue end
+
+            local selected = SelectedWep == wep
+            local target = selected and 1 or 0
+
+            -- the bar itself fades in, so it doesnt have to open too
+            opened[wep] = just_opened and target or math.Approach( opened[wep] or 0, target, FrameTime() / OPEN_TIME )
+
+            local open = math.ease.OutCubic( opened[wep] )
+            local h = math.Round( Lerp( open, scrH * 0.025, scrH * 0.12 ) )
+
+            DrawSlot( wep, x, y, math.Round( sizeX ) - gap, h, open, selected )
+            y = y + h + gap
         end
-        SuperAmmout = SuperAmmout + 1
     end
 end
 
@@ -290,6 +297,7 @@ function WS.SetActuallyWeapon( ply, cmd )
             WS.LastSelectedSlotPos = WS.SelectedSlotPos
             WS.Selected = CurTime() + 0.2
             WS.Show = CurTime() + 0.2
+            WS.FlashTime = CurTime()
             surface.PlaySound("arc9_eft_shared/weapon_generic_spin"..math.random(1,10)..".ogg")
         end
     end

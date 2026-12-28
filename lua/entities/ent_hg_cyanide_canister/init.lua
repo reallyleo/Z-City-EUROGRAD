@@ -60,9 +60,11 @@ function ENT:Think()
 				local mode_hmcd = (zb and zb.modes) and zb.modes["hmcd"]
 				
 				if mode_hmcd then
-					if (ent.SubRole == "traitor_chemist") or (ent.Profession == "chemworker") then
-						local add = (ent.SubRole == "traitor_chemist") and 10 or 5
-						local threshold = (ent.SubRole == "traitor_chemist") and 100 or 60
+					local chem_resist = hg.HasTraitorSkill(ent, "chemresist")
+
+					if chem_resist or (ent.Profession == "chemworker") then
+						local add = chem_resist and 10 or 5
+						local threshold = chem_resist and 100 or 60
 						local ply_cyanide_accumulated = AddChemicalToPlayer(ent, "HCN", add)
 						
 						if ply_cyanide_accumulated > threshold then

@@ -36,8 +36,6 @@ hg.Accessories = {
         skin = 0,
         norender = true,
         placement = "face",
-        bPointShop = true,
-        price = 5000,
         vpos = Vector(0,0,0),
         name = "Aviators"
     },
@@ -50,8 +48,6 @@ hg.Accessories = {
         skin = 0,
         norender = true,
         placement = "face",
-        bPointShop = true,
-        price = 1000,
         name = "Nerd Glasses"
     },
 
@@ -63,8 +59,6 @@ hg.Accessories = {
         skin = 0,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "Headphones"
     },
 
@@ -98,8 +92,6 @@ hg.Accessories = {
         skin = 0,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "Stetson"
     },
 
@@ -122,8 +114,6 @@ hg.Accessories = {
         skin = 0,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "Sun Hat"
     },
 
@@ -167,8 +157,6 @@ hg.Accessories = {
         skin = 0,
         norender = false,
         placement = "spine",
-        bPointShop = true,
-        price = 4000,
         vpos = Vector(0,0,0),
         name = "HelloKitty Backpack"
     },
@@ -182,8 +170,6 @@ hg.Accessories = {
         norender = false,
         placement = "spine",
         bonemerge = true,
-        bPointShop = true,
-        price = 2500,
         name = "KickMe Sticker"
     },
 
@@ -196,8 +182,6 @@ hg.Accessories = {
         norender = true,
         placement = "spine",
         bonemerge = true,
-        bPointShop = true,
-        price = 2500,
         name = "Nerd Teeth"
     },
 
@@ -220,8 +204,6 @@ hg.Accessories = {
         skin = 0,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1500,
         name = "ZCITY Baseball Cap"
     },
 
@@ -255,8 +237,6 @@ hg.Accessories = {
         skin = 3,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "White Baseball Cap"
     },
 
@@ -268,8 +248,6 @@ hg.Accessories = {
         skin = 4,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "Green Baseball Cap"
     },
 
@@ -292,8 +270,6 @@ hg.Accessories = {
         skin = 6,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "Brown Baseball Cap"
     },
 
@@ -324,9 +300,7 @@ hg.Accessories = {
             surface.SetDrawColor(255,255,255)
             surface.DrawTexturedRect(-1,0,ScrW()*1.01,ScrH()*1.2)
          end,
-        bPointShop = true,
         vpos = Vector(0,0,63),
-        price = 1000,
         name = "Bandana"
     },
 
@@ -345,9 +319,7 @@ hg.Accessories = {
             surface.SetDrawColor(255,255,255)
             surface.DrawTexturedRect(-1,0,ScrW()*1.01,ScrH()*1.2)
          end,
-        bPointShop = true,
         vpos = Vector(0,0,63),
-        price = 4500,
         name = "Bandana colorable"
     },
 
@@ -438,9 +410,7 @@ hg.Accessories = {
         skin = 2,
         norender = false,
         placement = "torso",
-        bPointShop = true,
         vpos = Vector(0,0,20),
-        price = 1000,
         name = "Black Scarf"
     },
 
@@ -452,9 +422,7 @@ hg.Accessories = {
         skin = 3,
         norender = false,
         placement = "torso",
-        bPointShop = true,
         vpos = Vector(0,0,20),
-        price = 1000,
         name = "Blue Scarf"
     },
 
@@ -466,9 +434,7 @@ hg.Accessories = {
         skin = 4,
         norender = false,
         placement = "torso",
-        bPointShop = true,
         vpos = Vector(0,0,20),
-        price = 1000,
         name = "Red Scarf"
     },
 
@@ -480,9 +446,7 @@ hg.Accessories = {
         skin = 5,
         norender = false,
         placement = "torso",
-        bPointShop = true,
         vpos = Vector(0,0,20),
-        price = 1000,
         name = "Green Scarf"
     },
 
@@ -494,9 +458,7 @@ hg.Accessories = {
         skin = 6,
         norender = false,
         placement = "torso",
-        bPointShop = true,
         vpos = Vector(0,0,20),
-        price = 1000,
         name = "Pink Scarf"
     },
     -- earmuffs
@@ -508,8 +470,6 @@ hg.Accessories = {
         skin = 0,
         norender = true,
         placement = "ears",
-        bPointShop = true,
-        price = 1000,
         name = "Red Earmuffs"
     },
 
@@ -520,8 +480,6 @@ hg.Accessories = {
         fempos = {Vector(1.8,-1,0),Angle(180,105,90),0.95},
         skin = 1,
         norender = true,
-        bPointShop = true,
-        price = 1000,
         name = "Pink Earmuffs"
     },
 
@@ -533,8 +491,6 @@ hg.Accessories = {
         skin = 2,
         norender = true,
         placement = "ears",
-        bPointShop = true,
-        price = 1000,
         name = "Green Earmuffs"
     },
 
@@ -546,8 +502,6 @@ hg.Accessories = {
         skin = 3,
         norender = true,
         placement = "ears",
-        bPointShop = true,
-        price = 1000,
         name = "Yellow Earmuffs"
     },
     -- fedoras
@@ -560,8 +514,6 @@ hg.Accessories = {
         skin = 0,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "Gray Fedora"
     },
 
@@ -573,8 +525,6 @@ hg.Accessories = {
         skin = 1,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "Black Fedora"
     },
 
@@ -586,8 +536,6 @@ hg.Accessories = {
         skin = 2,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "White Fedora"
     },
 
@@ -599,8 +547,6 @@ hg.Accessories = {
         skin = 3,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "Beige Fedora"
     },
 
@@ -612,8 +558,6 @@ hg.Accessories = {
         skin = 5,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "Black-n-Red Fedora"
     },
 
@@ -625,8 +569,6 @@ hg.Accessories = {
         skin = 7,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "Blue Fedora"
     },
     -- beanies
@@ -638,8 +580,6 @@ hg.Accessories = {
         skin = 0,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "Striped Beanie"
     },
     ["periwinkle beanie"] = {
@@ -650,8 +590,6 @@ hg.Accessories = {
         skin = 1,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "Periwinkle Beanie"
     },
 
@@ -663,8 +601,6 @@ hg.Accessories = {
         skin = 2,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "Fuschia Beanie"
     },
 
@@ -676,8 +612,6 @@ hg.Accessories = {
         skin = 3,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "White Beanie"
     },
 
@@ -689,8 +623,6 @@ hg.Accessories = {
         skin = 4,
         norender = true,
         placement = "head",
-        bPointShop = true,
-        price = 1000,
         name = "Gray Beanie"
     },
     -- backpacks
@@ -702,8 +634,6 @@ hg.Accessories = {
         skin = 0,
         norender = false,
         placement = "spine",
-        bPointShop = true,
-        price = 1000,
         name = "Large Red Backpack"
     },
 
@@ -715,8 +645,6 @@ hg.Accessories = {
         skin = 1,
         norender = false,
         placement = "spine",
-        bPointShop = true,
-        price = 1000,
         name = "Large Gray Backpack"
     },
 
@@ -728,8 +656,6 @@ hg.Accessories = {
         skin = 0,
         norender = false,
         placement = "spine",
-        bPointShop = true,
-        price = 1000,
         name = "Medium Backpack"
     },
 
@@ -741,8 +667,6 @@ hg.Accessories = {
         skin = 1,
         norender = false,
         placement = "spine",
-        bPointShop = true,
-        price = 1000,
         name = "Medium Gray Backpack"
     },
 
@@ -755,8 +679,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         placement = "face",
-        bPointShop = true,
-        price = 2000,
         vpos = Vector(0,0,69),
         name = "Monocle"
     },
@@ -770,9 +692,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         placement = "head",
-        bPointShop = true,
-        isdpoint = false,
-        price = 2500,
         vpos = Vector(0,0,0),
         name = "China Hat"
     },
@@ -786,9 +705,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         placement = "head",
-        bPointShop = true,
-        isdpoint = false,
-        price = 2500,
         vpos = Vector(0,0,69),
         name = "Helicopter Baseball Cap"
     },
@@ -802,9 +718,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         placement = "face",
-        bPointShop = true,
-        isdpoint = false,
-        price = 2500,
         vpos = Vector(0,0,69),
         name = "Welding Glasses"
     },
@@ -819,9 +732,6 @@ hg.Accessories = {
         bonemerge = true,
         placement = "face",
         flex = true,
-        bPointShop = true,
-        isdpoint = false,
-        price = 2000,
         vpos = Vector(0,0,69),
         name = "Big Glasses"
     },
@@ -836,8 +746,6 @@ hg.Accessories = {
         bonemerge = true,
         placement = "face",
         flex = true,
-        bPointShop = true,
-        price = 2500,
         vpos = Vector(0,0,69),
         name = "ОЧКИ С УСАМИ МЕМ"
     },
@@ -852,8 +760,6 @@ hg.Accessories = {
         bonemerge = true,
         placement = "face",
         flex = true,
-        bPointShop = true,
-        price = 3000,
         vpos = Vector(0,0,69),
         name = "FMF Glasses"
     },
@@ -868,8 +774,6 @@ hg.Accessories = {
         bonemerge = true,
         placement = "head",
         flex = true,
-        bPointShop = true,
-        price = 2600,
         vpos = Vector(0,0,69),
         name = "Warmcap"
     },
@@ -883,8 +787,6 @@ hg.Accessories = {
         norender = false,
         placement = "spine",
         bodygroups = "0",
-        bPointShop = true,
-        price = 3500,
         vpos = Vector(0,0,0),
         name = "Slugcat Survivor"
     },
@@ -897,8 +799,6 @@ hg.Accessories = {
         norender = false,
         placement = "spine",
         bodygroups = "1",
-        bPointShop = true,
-        price = 3500,
         vpos = Vector(0,0,0),
         name = "Slugcat Monk"
     },
@@ -911,8 +811,6 @@ hg.Accessories = {
         norender = false,
         placement = "spine",
         bodygroups = "2",
-        bPointShop = true,
-        price = 3500,
         vpos = Vector(0,0,0),
         name = "Slugcat Gourmand"
     },
@@ -925,8 +823,6 @@ hg.Accessories = {
         norender = false,
         placement = "spine",
         bodygroups = "3",
-        bPointShop = true,
-        price = 3500,
         vpos = Vector(0,0,0),
         name = "Slugcat Artificer"
     },
@@ -939,8 +835,6 @@ hg.Accessories = {
         norender = false,
         placement = "spine",
         bodygroups = "4",
-        bPointShop = true,
-        price = 3500,
         vpos = Vector(0,0,0),
         name = "Slugcat WetMouse"
     },
@@ -953,8 +847,6 @@ hg.Accessories = {
         norender = false,
         placement = "spine",
         bodygroups = "5",
-        bPointShop = true,
-        price = 3500,
         vpos = Vector(0,0,0),
         name = "Slugcat Spearmaster"
     },
@@ -967,8 +859,6 @@ hg.Accessories = {
         norender = false,
         placement = "spine",
         bodygroups = "6",
-        bPointShop = true,
-        price = 3500,
         vpos = Vector(0,0,0),
         name = "Slugcat Saint"
     },
@@ -979,8 +869,6 @@ hg.Accessories = {
         fempos = {Vector(1,0,-5),Angle(70,180,180),1},
         skin = 0,
         placement = "spine",
-        bPointShop = true,
-        price = 1, -- for those who notices :3
         vpos = Vector(0,0,0),
         name = "Pink Lizard"
     },
@@ -994,8 +882,6 @@ hg.Accessories = {
         placement = "head",
         norender = true,
         bonemerge = true,
-        bPointShop = true,
-        price = 3500,
         vpos = Vector(0,0,69),
         name = "Headband"
     },
@@ -1008,9 +894,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         placement = "face",
-        bPointShop = true,
-        isdpoint = false,
-        price = 1200,
         vpos = Vector(0,0,69),
         name = "Occluder"
     },
@@ -1023,8 +906,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         placement = "head",
-        bPointShop = true,
-        price = 2300,
         vpos = Vector(0,0,69),
         name = "Ushanka"
     },
@@ -1037,8 +918,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         placement = "head",
-        bPointShop = true,
-        price = 2300,
         vpos = Vector(0,0,69),
         name = "Cap God"
     },
@@ -1051,9 +930,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         placement = "face",
-        bPointShop = true,
-        isdpoint = false,
-        price = 1350,
         vpos = Vector(0,0,69),
         name = "Viktor Glasses"
     },
@@ -1066,8 +942,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         placement = "face",
-        bPointShop = true,
-        price = 1350,
         vpos = Vector(0,0,69),
         name = "Folding Glasses"
     },
@@ -1081,9 +955,6 @@ hg.Accessories = {
         placement = "head",
         norender = true,
         bonemerge = true,
-        bPointShop = true,
-        isdpoint = false,
-        price = 750,
         vpos = Vector(0,0,69),
         name = "Kamikaze Headband"
     },
@@ -1097,8 +968,6 @@ hg.Accessories = {
         placement = "face",
         norender = true,
         bonemerge = true,
-        bPointShop = true,
-        price = 2500,
         vpos = Vector(0,0,69),
         name = "MF Doom Mask"
     },
@@ -1112,8 +981,6 @@ hg.Accessories = {
     --     placement = "face",
     --     norender = true,
     --     bonemerge = true,
-    --     bPointShop = true,
-    --     price = 6500,
     --     vpos = Vector(0,0,0),
     --     name = "Anonymous Mask"
     -- },
@@ -1127,8 +994,6 @@ hg.Accessories = {
     --     placement = "face",
     --     norender = true,
     --     bonemerge = true,
-    --     bPointShop = true,
-    --     price = 7500,
     --     vpos = Vector(0,0,0),
     --     name = "Hockey Mask"
     -- },
@@ -1148,8 +1013,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         bSetColor = true,
-        bPointShop = true,
-        price = 850,
         vpos = Vector(0,0,69),
         name = "Hood",
         modelPreRenderCallback = function(ply,ent,model,accessories) -- я не знаю почему, но почему-то флексы начинают уходить в минус бесконечность, поэтому приходится менять флекс каждый кадр... изивините
@@ -1183,8 +1046,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         bSetColor = false,
-        bPointShop = true,
-        price = 850,
         vpos = Vector(0,0,5),
         name = "Deeper Cap"
     },
@@ -1199,8 +1060,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         bSetColor = false,
-        bPointShop = true,
-        price = 750,
         vpos = Vector(0,0,5),
         name = "Nurse Cap"
     },
@@ -1215,8 +1074,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         bSetColor = false,
-        bPointShop = true,
-        price = 4000,
         vpos = Vector(0,0,5),
         name = "Payot Cap"
     },
@@ -1231,8 +1088,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         bSetColor = false,
-        bPointShop = true,
-        price = 99999999, -- не должно быть видно в поинтшопе типо нельзя купить (пасхалка)
         vpos = Vector(0,0,5),
         name = "Burger King Crown"
     },
@@ -1247,8 +1102,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         bSetColor = false,
-        bPointShop = true,
-        price = 7331,
         vpos = Vector(0,0,5),
         name = "DealGlasses™"
     },
@@ -1263,8 +1116,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         bSetColor = false,
-        bPointShop = true,
-        price = 4000,
         vpos = Vector(0,0,5),
         name = "Fancy Glasses"
     },
@@ -1279,8 +1130,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         bSetColor = false,
-        bPointShop = true,
-        price = 2500,
         vpos = Vector(0,0,5),
         name = "Retro Glasses"
     },
@@ -1295,8 +1144,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         bSetColor = false,
-        bPointShop = true,
-        price = 1700,
         vpos = Vector(0,0,5),
         name = "White Tophat"
     },
@@ -1311,9 +1158,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = false,
         bSetColor = false,
-        bPointShop = true,
-        isdpoint = false,
-        price = 1400,
         vpos = Vector(0,0,63),
         name = "Groove Bandana"
     },
@@ -1328,9 +1172,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = false,
         bSetColor = false,
-        bPointShop = true,
-        isdpoint = false,
-        price = 1400,
         vpos = Vector(0,0,63),
         name = "Crips Bandana"
     },
@@ -1345,9 +1186,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = false,
         bSetColor = false,
-        bPointShop = true,
-        isdpoint = false,
-        price = 1100,
         vpos = Vector(0,0,63),
         name = "White Bandana"
     },
@@ -1362,8 +1200,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = false,
         bSetColor = false,
-        bPointShop = true,
-        price = 2500,
         vpos = Vector(0,0,63),
         name = "Ghost Bandana"
     },
@@ -1378,8 +1214,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = false,
         bSetColor = false,
-        bPointShop = true,
-        price = 1100,
         vpos = Vector(0,0,63),
         name = "HM Bandana"
     },
@@ -1394,8 +1228,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = false,
         bSetColor = false,
-        bPointShop = true,
-        price = 1500,
         vpos = Vector(0,0,63),
         name = "Evil (evil) Bandana"
     },
@@ -1410,8 +1242,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         bSetColor = false,
-        bPointShop = true,
-        price = 1750,
         vpos = Vector(0,0,5),
         name = "Baseball Hat"
     },
@@ -1426,9 +1256,6 @@ hg.Accessories = {
         norender = false,
         placement = "torso",
         bonemerge = true,
-        bPointShop = true,
-        isdpoint = false,
-        price = 1550,
         vpos = Vector(0,0,42),
         name = "Leather Bag"
     },
@@ -1442,8 +1269,6 @@ hg.Accessories = {
         placement = "face",
         norender = true,
         bonemerge = true,
-        bPointShop = true,
-        price = 2000,
         vpos = Vector(0,0,69),
         name = "Star Glassis"
     },
@@ -1457,8 +1282,6 @@ hg.Accessories = {
         placement = "head",
         norender = true,
         bonemerge = true,
-        bPointShop = true,
-        price = 2000,
         vpos = Vector(0,0,0),
         name = "Brain Cap"
     },
@@ -1472,8 +1295,6 @@ hg.Accessories = {
         placement = "head",
         norender = true,
         bonemerge = true,
-        bPointShop = true,
-        price = 2500,
         vpos = Vector(0,0,69),
         name = "Headphones coolPro"
     },
@@ -1489,8 +1310,6 @@ hg.Accessories = {
         norender = true,
         bonemerge = true,
         bSetColor = true,
-        bPointShop = true,
-        price = 950,
         vpos = Vector(0,0,69),
         name = "Medieval hood"
     },
@@ -1504,8 +1323,6 @@ hg.Accessories = {
         placement = "head",
         norender = true,
         bonemerge = true,
-        bPointShop = true,
-        price = 2000,
         vpos = Vector(0,0,0),
         SubMat = "distac/41/cap_fire",
         name = "Cool Cap"
@@ -1522,8 +1339,6 @@ hg.Accessories = {
         norender = false,
         bonemerge = true,
         bSetColor = false,
-        bPointShop = false,
-        price = 950,
         vpos = Vector(0,0,50),
         name = "Vest Closed"
     },
@@ -1538,8 +1353,6 @@ hg.Accessories = {
         norender = false,
         bonemerge = true,
         bSetColor = false,
-        bPointShop = false,
-        price = 950,
         vpos = Vector(0,0,50),
         name = "Vest Opened",
         modelPreRenderCallback = function(ply,ent,model,accessories)
@@ -1557,8 +1370,6 @@ hg.Accessories = {
         norender = false,
         bonemerge = true,
         bSetColor = false,
-        bPointShop = false,
-        price = 950,
         vpos = Vector(0,0,50),
         name = "Vest Neck Open",
         modelPreRenderCallback = function(ply,ent,model,accessories)
@@ -1566,20 +1377,3 @@ hg.Accessories = {
         end,
     },
 }
-
-hook.Add("Think","RemoveME",function()
-    hg.PointShop = hg.PointShop or {}
-
-    local PLUGIN = hg.PointShop
-
-    PLUGIN.Items = {}
-
-    for k, acces in pairs(hg.Accessories) do
-        if not acces.bPointShop then continue end
-
-        PLUGIN:CreateItem( k, string.NiceName( acces.name or k ), acces.model, acces.bodygroups, acces.skin, acces.vpos or Vector(0,0,0), acces.price, acces.isdpoint, {[0] = acces.SubMat} )
-    end
-
-    hook.Remove( "Think", "RemoveME" )
-end)
-

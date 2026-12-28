@@ -71,6 +71,12 @@ net.Receive("bomb_enter",function(len, ply)
 				ent:DisableBomb()
 				ent:SetNetVar("knowncode", "******")
 				ply:ChatPrint("The bomb has been disarmed.")
+
+				-- terrorists know the code so it doesnt count for them, and only once for each bomb
+				if zb and zb.CROUND == "cstrike" and ply:Team() == 1 and not ent.defusedonce then
+					ent.defusedonce = true
+					hg.achievements.AddPlayerAchievement(ply, "defuse", 1)
+				end
 			else
 				local bombtxt = ent.code
 				local knownnumbers = ent:GetNetVar("knowncode","******")

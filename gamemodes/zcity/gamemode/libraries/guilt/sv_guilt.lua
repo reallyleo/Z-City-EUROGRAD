@@ -123,7 +123,8 @@ function saveKarmaConfig()
     local data = {
         MaxKarma = tonumber(zb.MaxKarma) or 150,
         GroupMaxKarma = zb.GroupMaxKarma or {},
-        PlayerMaxKarma = zb.PlayerMaxKarma or {}
+        PlayerMaxKarma = zb.PlayerMaxKarma or {},
+        Quiet = zb.KarmaQuiet or false
     }
     if not file.IsDir("zcity", "DATA") then
         file.CreateDir("zcity")
@@ -150,12 +151,13 @@ function loadKarmaConfig()
         ServerLog("[Karma] Config file is empty, using defaults.\n")
         return
     end
-    local ok, data = pcall(util.JSONToTable, raw)
+    local ok, data = pcall(util.JSONToTable, raw, false, true) -- the last one keeps the steamids as text, or it cuts them
     if not ok or not istable(data) then
         ServerLog("[Karma] Failed to parse karma_config.json: " .. tostring(data) .. "\n")
         return
     end
     if data.MaxKarma then zb.MaxKarma = math.max(tonumber(data.MaxKarma) or 150, 100) end
+    zb.KarmaQuiet = data.Quiet or false
     zb.GroupMaxKarma = {}
     if istable(data.GroupMaxKarma) then
         for g, v in pairs(data.GroupMaxKarma) do
@@ -226,6 +228,8 @@ local function broadcastKarmaCfgToAdmins()
     end
 end
 
+zb.SendKarmaConfig = broadcastKarmaCfgToAdmins
+
 hook.Add("PlayerInitialSpawn", "SyncKarmaCfgToClient", function(ply)
     timer.Simple(2, function()
         if IsValid(ply) and ply:IsAdmin() then
@@ -256,8 +260,19 @@ local function karmaActorName(ply)
 end
 
 local function karmaBroadcast(msg)
+    -- then only the admins see it, its a switch in the karma settings
+    if zb.KarmaQuiet then
+        for _, admin in ipairs(zb.GetAllAdmins()) do
+            admin:ChatPrint("[Karma] " .. msg)
+        end
+
+        return
+    end
+
     PrintMessage(HUD_PRINTTALK, "[Karma] " .. msg)
 end
+
+zb.KarmaBroadcast = karmaBroadcast
 
 hook.Add("HomigradDamage", "GuiltReg", function(ply, dmgInfo, hitgroup, ent, harm) 
     local Attacker, Victim = dmgInfo:GetAttacker(), ply
@@ -736,117 +751,6 @@ end
 
 util.AddNetworkString("open_guilt_menu")
 util.AddNetworkString("forgive_player")
-util.AddNetworkString("hg_admin_karma")
-
-net.Receive("hg_admin_karma", function(len, ply)
-    if not IsValid(ply) or not ply:IsAdmin() then return end
-
-    local action = net.ReadString()
-    if action == "toggle" then
-        zb.KarmaDisabled = not zb.KarmaDisabled
-        local silent = net.ReadBool()
-        local msg = karmaActorName(ply) .. " " .. (zb.KarmaDisabled and "DISABLED" or "ENABLED") .. " the karma system globally."
-        if silent then
-            ply:ChatPrint("[Karma] " .. msg)
-        else
-            karmaBroadcast(msg)
-        end
-        return
-    end
-
-    if action == "set" then
-        local isAll = net.ReadBool()
-        local value = net.ReadFloat()
-        local silent
-
-        if isAll then
-            silent = net.ReadBool()
-            for _, p in player.Iterator() do
-                local v = math.Clamp(value, -60, karmaGetMaxForPlayer(p))
-                p.Karma = v
-                p:SetNetVar("Karma", v)
-                p:guilt_SetValue(v)
-            end
-            local msg = karmaActorName(ply) .. " set karma for ALL players to " .. value .. " (clamped per group max)"
-            if silent then
-                ply:ChatPrint("[Karma] " .. msg)
-            else
-                karmaBroadcast(msg)
-            end
-            return
-        end
-
-        local target = net.ReadEntity()
-        silent = net.ReadBool()
-        if not IsValid(target) or not target:IsPlayer() then return end
-        value = math.Clamp(value, -60, karmaGetMaxForPlayer(target))
-        target.Karma = value
-        target:SetNetVar("Karma", value)
-        target:guilt_SetValue(value)
-        local msg = karmaActorName(ply) .. " set karma for " .. target:Nick() .. " to " .. value
-        if silent then
-            ply:ChatPrint("[Karma] " .. msg)
-        else
-            karmaBroadcast(msg)
-        end
-        return
-    end
-
-    if action == "reset" then
-        local isAll = net.ReadBool()
-        local silent
-
-        if isAll then
-            silent = net.ReadBool()
-            for _, p in player.Iterator() do
-                local resetValue = karmaResetValue(p)
-                p.Karma = resetValue
-                p:SetNetVar("Karma", resetValue)
-                p:guilt_SetValue(resetValue)
-            end
-            local msg = karmaActorName(ply) .. " reset karma for ALL players (to each group's maximum)"
-            if silent then
-                ply:ChatPrint("[Karma] " .. msg)
-            else
-                karmaBroadcast(msg)
-            end
-            return
-        end
-
-        local target = net.ReadEntity()
-        silent = net.ReadBool()
-        if not IsValid(target) or not target:IsPlayer() then return end
-        local value = karmaResetValue(target)
-        target.Karma = value
-        target:SetNetVar("Karma", value)
-        target:guilt_SetValue(value)
-        local msg = karmaActorName(ply) .. " reset karma for " .. target:Nick() .. " to " .. value
-        if silent then
-            ply:ChatPrint("[Karma] " .. msg)
-        else
-            karmaBroadcast(msg)
-        end
-        return
-    end
-end)
-
-local function broadcastKarmaCfgToAdmins()
-    for _, p in ipairs(player.GetHumans()) do
-        if IsValid(p) and p:IsAdmin() then
-            net.Start("hg_admin_karma_settings")
-                net.WriteString("sync")
-                net.WriteFloat(tonumber(zb.MaxKarma) or 150)
-                local grps = zb.GroupMaxKarma or {}
-                local keys = table.GetKeys(grps)
-                net.WriteUInt(#keys, 8)
-                for _, g in ipairs(keys) do
-                    net.WriteString(tostring(g))
-                    net.WriteFloat(tonumber(grps[g]) or 150)
-                end
-            net.Send(p)
-        end
-    end
-end
 
 net.Receive("hg_admin_karma_settings", function(len, ply)
     if not IsValid(ply) or not ply:IsAdmin() then return end
@@ -871,46 +775,6 @@ net.Receive("hg_admin_karma_settings", function(len, ply)
                 net.WriteFloat(tonumber(pls[s]) or 150)
             end
         net.Send(ply)
-        return
-    end
-
-    if action == "save" then
-        local newMax = net.ReadFloat()
-        local groupCount = net.ReadUInt(16)
-        local groups = {}
-        for i = 1, groupCount do
-            local name = net.ReadString()
-            local val = net.ReadFloat()
-            if name and name ~= "" then
-                groups[tostring(name)] = math.max(tonumber(val) or 100, 100)
-            end
-        end
-        local playerCount = net.ReadUInt(16)
-        local players = {}
-        for i = 1, playerCount do
-            local sid = net.ReadString()
-            local val = net.ReadFloat()
-            if sid and sid ~= "" then
-                players[tostring(sid)] = math.max(tonumber(val) or 100, 100)
-            end
-        end
-        zb.MaxKarma = math.max(tonumber(newMax) or 150, 100)
-        zb.GroupMaxKarma = groups
-        zb.PlayerMaxKarma = players
-        saveKarmaConfig()
-        broadcastKarmaCfgToAdmins()
-
-        ply:ChatPrint("[Karma] Settings saved (global max=" .. (zb.MaxKarma) .. ", groups=" .. table.Count(zb.GroupMaxKarma) .. ", players=" .. table.Count(zb.PlayerMaxKarma) .. "). File written to data/" .. KARMA_CFG_PATH)
-        return
-    end
-
-    if action == "reset" then
-        zb.MaxKarma = 150
-        zb.GroupMaxKarma = {}
-        zb.PlayerMaxKarma = {}
-        saveKarmaConfig()
-        broadcastKarmaCfgToAdmins()
-        ply:ChatPrint("[Karma] Settings reset to defaults (MaxKarma=150, no group/player overrides).")
         return
     end
 end)

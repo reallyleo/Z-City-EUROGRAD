@@ -7,8 +7,6 @@ ESP.Enabled = false
 ESP.InAdminMode = false
 ESP.AllESP = false
 
-local ESPEye = CreateClientConVar("zb_espeye", "0", true, false, "Show admin ESP eye trace line")
-
 local col_default = Color(255, 0, 0)
 local col_white = Color(255, 255, 255)
 local col_gray = Color(180, 180, 180)
@@ -193,27 +191,6 @@ function ESP:SetupHooks()
 				local col = GetPlayerTeamColor(targets[1])
 				outline.Add(targets, col, OUTLINE_MODE_BOTH)
 			end
-		end
-	end)
-	
-	hook.Add("PreDrawHUD", "AS_ESP_EyeTrace", function()
-		if !ESP.Enabled then return end
-		if !ESPEye:GetBool() then return end
-		
-		local ply = LocalPlayer()
-		if !IsValid(ply) or !ply:IsAdmin() then return end
-		
-		for _, target in player.Iterator() do
-			if !ShouldShowPlayer(ply, target) then continue end
-			
-			local col = GetPlayerTeamColor(target)
-			local eyePos = target:EyePos()
-			local eyeDir = target:EyeAngles():Forward()
-			local endPos = eyePos + eyeDir * 10000
-			
-			cam.Start3D()
-				render.DrawLine(eyePos, endPos, col, true)
-			cam.End3D()
 		end
 	end)
 	

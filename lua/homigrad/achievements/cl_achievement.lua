@@ -5,7 +5,6 @@ hg.achievements.achievements_data.created_achevements = {}
 
 hg.achievements.MenuPanel = hg.achievements.MenuPanel or nil
 
-local curent_panel_ach  
 concommand.Add("hg_achievements",function()
     --hg.DrawAchievmentsMenu() doesn't work as for 15.02.2026 | from bogler with love 🥴
     print('use esc menu')
@@ -15,114 +14,97 @@ BlurBackground = BlurBackground or hg.DrawBlur
 local gradient_u = Material("vgui/gradient-u")
 gradient_r = Material("vgui/gradient-r")
 
-local function PaintButton(self,w,h)
-    surface.SetDrawColor(155, 0, 0, 108)
-    surface.SetMaterial(gradient_l)
-    surface.DrawTexturedRect( 0, 0, w, h )
+local clr_main = Color(0, 100, 255)
+local clr_tile = Color(30, 32, 42, 235)
+local clr_done = Color(0, 45, 115, 235)
+local clr_line = Color(80, 80, 100)
+local clr_dim = Color(165, 165, 175)
+local clr_bar = Color(15, 15, 22, 235)
+local star = Material("homigrad/vgui/models/star.png")
+
+local function S(num)
+    return math.Round(num * math.min(ScrH() / 900, ScrW() / 1300))
 end
 
-local function createButton(frame, ach, text, func)
-    local button = vgui.Create("DButton", frame)
+local function drawIcon(img, x, y, size, alpha)
+    local mat = isstring(img) and Material(img) or img
+    if not mat or mat:IsError() then mat = star end
 
-    ach.img = isstring(ach.img) and Material(ach.img) or ach.img
-    
-    local localach = hg.achievements.GetLocalAchievements()
-    local desc = markup.Parse("<font=HomigradFontMedium>"..ach.description.."<font>", 500 )
-    
-    local x,y = frame:LocalToScreen(button:GetPos())
-    function button:Paint(w,h)
-		PaintButton(self,w,h)
-        local view = render.GetViewSetup(true)
-        local pos,ang = view.origin,view.angles
-        ang:RotateAroundAxis( ang:Up(), -90 )
-	    ang:RotateAroundAxis( ang:Forward(), 90 )
-        
-        self.lerpcolor = Lerp(FrameTime() * 10,self.lerpcolor or 0,self:IsHovered() and 255 or 0)
-       
-        local val = localach[ach.key] and localach[ach.key].value or ach.start_value
-        local amt = ScreenScale(1)
+    local w, h = math.max(mat:Width(), 1), math.max(mat:Height(), 1)
+    local scale = size / math.max(w, h)
+    w, h = w * scale, h * scale
 
-        surface.SetFont("HomigradFont") 
-        local txt = ach.name..(ach.showpercent and " | " or "")..(ach.showpercent and (val / ach.needed_value * 100).."%" or "")
-        local wt,ht = surface.GetTextSize(txt)
-        surface.SetTextColor(255,255,255)
-        surface.SetTextPos(w / 2 - (wt / 2), (ht / 2) * (1-(self.lerpcolor / 255)*5))
-        surface.DrawText(txt)
-
-        desc:Draw(w / 2,(h + desc:GetHeight()) - ((h/2) + desc:GetHeight()) * (self.lerpcolor / 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-        surface.SetDrawColor(255,255,255,10)
-        draw.NoTexture()
-        surface.DrawTexturedRectRotated(w - self.lerpcolor / 255 * 100 + 50,0,10,400,-30)
-        surface.DrawTexturedRectRotated(w - self.lerpcolor / 255 * 100 + 80,0,10,400,-30)
-    end
-
-    button:SetText("")
-    button:SetSize(0,ScreenScale(22))
-    button:Dock(TOP)
-    button:DockMargin(0,0,0,ScreenScale(2.5))
-    button.DoClick = function(self) func(self) end
-    return button
+    surface.SetDrawColor(255, 255, 255, alpha or 255)
+    surface.SetMaterial(mat)
+    surface.DrawTexturedRect(x + (size - w) / 2, y + (size - h) / 2, w, h)
 end
 
-local function createButton_2(frame, ach, text, func, y)
-    local button = vgui.Create("DButton", frame)
+-- smaller font if its too long
+local function fitText(text, w)
+    surface.SetFont("ZCity_Tiny")
 
-    ach.img = isstring(ach.img) and Material(ach.img) or ach.img
-    
-    local localach = hg.achievements.GetLocalAchievements()
-    local desc = markup.Parse("<font=HomigradFontMedium>"..ach.description.."<font>", 500 )
-    
-    function button:Paint(w,h)
-        PaintButton(self,w,h)
-        local view = render.GetViewSetup(true)
-        local pos,ang = view.origin,view.angles
-        ang:RotateAroundAxis( ang:Up(), -90 )
-        ang:RotateAroundAxis( ang:Forward(), 90 )
-                
-        local val = localach[ach.key] and localach[ach.key].value or ach.start_value
-        local amt = ScreenScale(1)
+    return surface.GetTextSize(text) <= w and "ZCity_Tiny" or "ZCity_SuperTiny"
+end
 
-        surface.SetFont("HomigradFont") 
-        
-        self.HoverLerp = LerpFT(0.2, self.HoverLerp or 0, curent_panel_ach == ach and 1 or 0)
-        
-        local base = (curent_panel_ach == ach and string.upper(ach.name) or ach.name)..(ach.showpercent and " | " or "")..(ach.showpercent and (val / ach.needed_value * 100).."%" or "")
-        
-        local result = ""
-        for i = 1, #base do
-            result = result .. (i <= math.ceil(#base * self.HoverLerp) and string.upper(base:sub(i,i)) or base:sub(i,i))
+local function getValue(ach)
+    local mine = hg.achievements.GetLocalAchievements() or {}
+    local value = mine[ach.key] and mine[ach.key].value or ach.start_value
+
+    return math.Clamp(value, 0, ach.needed_value), value >= ach.needed_value
+end
+
+local function createTile(parent, ach, x, y, w, h)
+    local tile = vgui.Create("DPanel", parent)
+    tile:SetPos(x, y)
+    tile:SetSize(w, h)
+
+    ach.mat = ach.mat or Material(ach.img)
+
+    local size = h - S(24)
+    local text_x = size + S(28)
+
+    function tile:Paint(w, h)
+        local value, done = getValue(ach)
+        local secret = ach.secret and not done
+        local count = ach.showpercent and not done
+        local name = secret and "Secret" or ach.name
+        local right = done and "Done" or count and value .. " / " .. ach.needed_value
+
+        self.HoverLerp = LerpFT(0.2, self.HoverLerp or 0, self:IsHovered() and 1 or 0)
+
+        surface.SetDrawColor(done and clr_done or clr_tile)
+        surface.DrawRect(0, 0, w, h)
+
+        if secret then
+            draw.SimpleText("?", "ZCity_Small", S(12) + size / 2, h / 2, clr_dim, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        else
+            drawIcon(ach.mat, S(12), S(12), size, done and 255 or 160)
         end
-        
-        local wt,ht = surface.GetTextSize(result)
-        surface.SetTextColor(255,255,255)
-        surface.SetTextPos(3, (ht / 2))
-        surface.DrawText(result)
+
+        local text_w = w - text_x - S(12)
+
+        if right then
+            draw.SimpleText(right, "ZCity_SuperTiny", w - S(12), h * 0.32, done and color_white or clr_dim, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+            text_w = text_w - S(80)
+        end
+
+        draw.SimpleText(name, fitText(name, text_w), text_x, h * 0.32, done and color_white or clr_dim, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(secret and "Find it out yourself." or ach.description, "ZCity_SuperTiny", text_x, h * 0.64, clr_dim, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+
+        if count then
+            local bar_w = w - text_x - S(12)
+
+            surface.SetDrawColor(clr_bar)
+            surface.DrawRect(text_x, h - S(12), bar_w, S(4))
+            surface.SetDrawColor(clr_main)
+            surface.DrawRect(text_x, h - S(12), bar_w * value / ach.needed_value, S(4))
+        end
+
+        surface.SetDrawColor(clr_line:Lerp(clr_main, done and 1 or self.HoverLerp))
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
     end
 
-    button:SetText("")
-    button:SetSize(frame:GetWide(),ScreenScale(22))
-
-    button:SetPos(0,y)
-    button.DoClick = function(self) 
-        curent_panel_ach = ach
-        func(self)
-		for i = 1, 3 do
-			surface.PlaySound("shitty/tap_depress.wav")
-		end
-    end
-    return button
-end
-
-local gradient_d = Material("vgui/gradient-d")
-local function PaintFrame(self,w,h)
-	BlurBackground(self)
-    surface.SetDrawColor(50, 0, 0, 155)
-    surface.SetMaterial(gradient_d)
-    surface.DrawTexturedRect( 0, 0, w, h )
-
-	surface.SetDrawColor( 150, 0, 0, 128)
-    surface.DrawOutlinedRect( 0, 0, w, h, 2.5 )
+    return tile
 end
 
 function hg.DrawAchievmentsMenu(ParentPanel)
@@ -133,124 +115,87 @@ function hg.DrawAchievmentsMenu(ParentPanel)
         hg.achievements.MenuPanel = nil
     end
 
-    local frame
-    if ParentPanel then
-        ParentPanel:SetAlpha(0)
-        ParentPanel.Paint = function(self,w,h)
-            surface.SetDrawColor(28,28,28,255)
-            surface.DrawRect(0, 0, w, h)
+    ParentPanel:SetAlpha(0)
+    ParentPanel.Paint = function(self,w,h)
+        surface.SetDrawColor(28,28,28,255)
+        surface.DrawRect(0, 0, w, h)
 
-            surface.SetDrawColor(107, 107, 107,20)
-            for i = 1, (ybars + 1) do
-                surface.DrawRect((sw / ybars) * i - (CurTime() * 30 % (sw / ybars)), 0, ScreenScale(1), sh)
-            end
-
-            for i = 1, (xbars + 1) do
-                surface.DrawRect(0, (sh / xbars) * (i - 1) + (CurTime() * 30 % (sh / xbars)), sw, ScreenScale(1))
-            end
-
-            local border_size = ScreenScale(2)
-
-            surface.SetDrawColor(0, 0, 0)
-            surface.SetMaterial(gradient_l)
-            surface.DrawTexturedRect(0, 0, border_size, sh)
+        surface.SetDrawColor(107, 107, 107,20)
+        for i = 1, (ybars + 1) do
+            surface.DrawRect((sw / ybars) * i - (CurTime() * 30 % (sw / ybars)), 0, ScreenScale(1), sh)
         end
 
+        for i = 1, (xbars + 1) do
+            surface.DrawRect(0, (sh / xbars) * (i - 1) + (CurTime() * 30 % (sh / xbars)), sw, ScreenScale(1))
+        end
+
+        local border_size = ScreenScale(2)
+
+        surface.SetDrawColor(0, 0, 0)
+        surface.SetMaterial(gradient_l)
+        surface.DrawTexturedRect(0, 0, border_size, sh)
     end
-    hg.DrawBlur(ParentPanel, 5)
     ParentPanel:AlphaTo(255,0.15,0)
-    local frame = vgui.Create('DPanel', ParentPanel)
-    frame:SetSize(ParentPanel:GetWide()/2.5, ScreenScale(22)*8.25+ScreenScale(2.5))
-    frame:SetPos(5, ParentPanel:GetTall()/2 - frame:GetTall()/2)
-    frame.Paint = function()
-    end
+
+    local w = math.min(ParentPanel:GetWide() - S(60), S(1040))
+    local h = ParentPanel:GetTall() - S(100)
+    local top = S(84)
+
+    local frame = vgui.Create("DPanel", ParentPanel)
+    frame:SetSize(w, h)
+    frame:SetPos((ParentPanel:GetWide() - w) / 2, S(50))
 
     hg.achievements.MenuPanel = frame
 
-    local scroll = vgui.Create("DScrollPanel",frame)
-    scroll:SetSize(frame:GetWide(),frame:GetTall())
-    scroll:SetPos(0,0)
+    frame.Paint = function(self, w, h)
+        local done, total = 0, 0
 
-    frame.scroll = scroll
+        for _, ach in pairs(hg.achievements.achievements_data.created_achevements) do
+            local _, have = getValue(ach)
+
+            total = total + 1
+            if have then done = done + 1 end
+        end
+
+        draw.SimpleText("ACHIEVEMENTS", "ZCity_Small", 0, S(28), color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(done .. " / " .. total, "ZCity_Small", w, S(28), clr_main, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+
+        surface.SetDrawColor(clr_bar)
+        surface.DrawRect(0, S(60), w, S(6))
+        surface.SetDrawColor(clr_main)
+        surface.DrawRect(0, S(60), w * done / math.max(total, 1), S(6))
+    end
+
+    local scroll = vgui.Create("DScrollPanel", frame)
+    scroll:SetPos(0, top)
+    scroll:SetSize(w, h - top)
 
     local sbar = scroll:GetVBar()
-    sbar:SetWide(0)
+    sbar:SetWide(S(6))
     sbar:SetHideButtons(true)
-    function sbar:Paint(w, h)
-        draw.RoundedBox(0, 0, 0, w, h, Color(0, 0, 0, 100))
+    sbar.Paint = function(self, w, h)
+        surface.SetDrawColor(clr_bar)
+        surface.DrawRect(0, 0, w, h)
     end
-    function sbar.btnGrip:Paint(w, h)
-        self.lerpcolor = Lerp(FrameTime() * 10, self.lerpcolor or 0.2,(self:IsHovered() and 0.8 or 0.6))
-        draw.RoundedBox(0, 0, 0, w, h, Color(100 * self.lerpcolor, 10, 10))
+    sbar.btnGrip.Paint = function(self, w, h)
+        surface.SetDrawColor(clr_main)
+        surface.DrawRect(0, 0, w, h)
     end
 
     function frame:UpdateValues()
-        local scroll = self.scroll
         scroll:Clear()
-        
-        local y = 0
-        for i,ach in pairs(hg.achievements.achievements_data.created_achevements) do
-            local bbb = createButton_2(scroll, ach, ach.name, function() end,y)
-            y = bbb:GetTall() + y + 3
-            scroll:AddItem(bbb)
-            curent_panel_ach = ach
-        end
 
-    end
-    local y = 0
-    for i,ach in pairs(hg.achievements.achievements_data.created_achevements) do
-        local bbb = createButton_2(scroll, ach, ach.name, function() end,y)
-        y = bbb:GetTall() + y + 3
-        scroll:AddItem(bbb)
-        curent_panel_ach = ach
-    end
-    local frame2 = vgui.Create('DPanel', ParentPanel)
-    frame2:SetSize(ParentPanel:GetWide()/2, ScreenScale(22)*8.25+ScreenScale(2.5))
-    frame2:Center()
-    frame2:SetPos(frame:GetX()+frame:GetWide(),frame:GetY())
-    frame2.Paint = function(self,w,h)
-        surface.SetDrawColor(92,0,0,108)
-        surface.SetMaterial(gradient_d)
-        surface.DrawTexturedRect(0,0,w,h)
-        surface.SetDrawColor(40,36,36,255)
-        surface.DrawRect(0,h-h/6,w,h/6)
-        surface.SetDrawColor(22,21,21)
-        surface.DrawRect(0,h-3,w,3)
-        
-        if curent_panel_ach then
-            self.HoverLerp = LerpFT(0.2,self.HoverLerp or 0,1)
-            
-            surface.SetDrawColor(255,255,255,255)
-            surface.SetMaterial(curent_panel_ach.img)
-            surface.DrawTexturedRect(w/2-w/10,h/2-w/5,w/5,w/5)
-            
-            surface.SetFont("ZCity_Small")
-            local name = curent_panel_ach.name
-            local res = ""
-            for i=1,#name do
-                res=res..(i<=math.ceil(#name*self.HoverLerp)and name:sub(i,i)or "")
-            end
-            local wt,ht=surface.GetTextSize(res)
-            surface.SetTextColor(255,255,255)
-            surface.SetTextPos(w/2-wt/2,h-h/6)
-            surface.DrawText(res)
-            
-            surface.SetFont("ZCity_Tiny")
-            local desc = curent_panel_ach.description
-            local res2 = ""
-            for i=1,#desc do
-                res2=res2..(i<=math.ceil(#desc*self.HoverLerp)and desc:sub(i,i)or "")
-            end
-            local lines=string.Explode("\n",res2:gsub("\\n","\n"))
-            surface.SetTextColor(170,170,170)
-            local lnh=ht/2
-            for i,line in ipairs(lines) do
-                local wt,ht=surface.GetTextSize(line)
-                surface.SetTextPos(w/2-wt/2,h-h/12+(i-1)*lnh)
-                surface.DrawText(line)
-            end
+        local gap = S(10)
+        local tile_w, tile_h = math.floor((w - S(16) - gap) / 2), S(84)
+        local i = 0
+
+        for _, ach in SortedPairsByMemberValue(hg.achievements.achievements_data.created_achevements, "order") do
+            createTile(scroll, ach, (i % 2) * (tile_w + gap), math.floor(i / 2) * (tile_h + gap), tile_w, tile_h)
+            i = i + 1
         end
     end
+
+    frame:UpdateValues()
 end
 
 local time_wait = 0
@@ -283,37 +228,33 @@ net.Receive("hg_NewAchievement",function()
 	surface.PlaySound("homigrad/vgui/achievement_earned.wav")
 end)
 
-local ach_clr1 , ach_clr2 = Color(200,25,25), Color(100,25,25)
 hook.Add("HUDPaint","hg_NewAchievement", function()
-    local frametime = FrameTime() * 10
-    for i = 1, #AchTable do
-        local ach = AchTable[i]
-        if not ach then continue end
-        local txt = "Achievement! "..ach.name
-        ach.img = isstring(ach.img) and Material(ach.img) or ach.img
-        local wt, _ = surface.GetTextSize(txt)
+    local h = S(64)
 
-        ach.Lerp = Lerp( frametime, ach.Lerp or 0, math.min( ach.time - CurTime(), 1 ) * i )
-        WSize, HSize = (ScrW() * 0.1) + (wt), ScrH() * 0.05
-        local HPos = ScrH() - ( HSize * ach.Lerp )
-        draw.RoundedBox( 0, 2, HPos + 2, WSize - 4, HSize - 4, ach_clr2 )
-		
-		surface.SetDrawColor(155, 0, 0, 255)
-		surface.SetMaterial(gradient_u)
-		surface.DrawTexturedRect( 0, HPos, WSize, HSize )
-	
-		surface.SetDrawColor( 150, 0, 0, 255)
-		surface.DrawOutlinedRect( 0, HPos, WSize, HSize, 2.5 )
+    for i = #AchTable, 1, -1 do
+        if AchTable[i].time < CurTime() then table.remove(AchTable, i) end
+    end
 
-        surface.SetFont("HomigradFontMedium")
-        surface.SetTextColor(255,255,255)
-        surface.SetTextPos(HSize*1.25,(HPos + ( HSize/2 ) - ( HSize/4 )) )
-        surface.DrawText(txt)
-        surface.SetDrawColor(255,255,255)
-        surface.SetMaterial(ach.img)
-        surface.DrawTexturedRect(2,HPos+2,HSize-4,HSize-4)
-        if ach.time < CurTime() then 
-            table.remove(AchTable,i)
-        end
+    for i, ach in ipairs(AchTable) do
+        local font = "ZCity_Tiny"
+        surface.SetFont(font)
+
+        ach.mat = ach.mat or Material(ach.img)
+        ach.Lerp = LerpFT(0.15, ach.Lerp or 0, math.min(ach.time - CurTime(), 1) * i)
+
+        local w = surface.GetTextSize(ach.name) + h + S(24)
+        local y = ScrH() - h * ach.Lerp
+
+        -- the spectate addon has a text in the corner when youre dead
+        if not LocalPlayer():Alive() then y = y - S(36) * math.min(ach.Lerp, 1) end
+
+        surface.SetDrawColor(clr_done)
+        surface.DrawRect(0, y, w, h)
+        surface.SetDrawColor(clr_main)
+        surface.DrawOutlinedRect(0, y, w, h, 2)
+
+        drawIcon(ach.mat, S(8), y + S(8), h - S(16))
+        draw.SimpleText(ach.title or "Achievement!", "ZCity_SuperTiny", h + S(8), y + h * 0.28, clr_dim, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(ach.name, font, h + S(8), y + h * 0.65, color_white, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
 end)

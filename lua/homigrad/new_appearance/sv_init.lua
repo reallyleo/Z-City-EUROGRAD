@@ -4,46 +4,6 @@ util.AddNetworkString("OnlyGet_Appearance")
 hg.Appearance = hg.Appearance or {}
 local APmodule = hg.Appearance
 
-hg.PointShop = hg.PointShop or {}
-local PSmodule = hg.PointShop
-
-local function CheckAttachments(ply,tbl)
-    if !IsValid(ply) or !ply:IsPlayer() then return end
-    --print(ply:PS_HasItem(uid))
-    if hg.Appearance.GetAccessToAll(ply) then return tbl end
-    for i = 1, #tbl.AAttachments do
-        local uid = tbl.AAttachments[i]
-        if PSmodule.Items[uid] and (!ply:PS_HasItem(uid) and ply:IsPlayer()) then
-            tbl.AAttachments[i] = ""
-            ply:ChatPrint(uid .. " - not bought, removed")
-        end
-
-        if hg.Accessories[uid] and hg.Accessories[uid].disallowinappearance then
-            tbl.AAttachments[i] = ""
-            if ply.ChatPrint then ply:ChatPrint(uid .. " - is disallowed in default appearance, removed") end
-        end
-    end
-
-    local tMdl = APmodule.PlayerModels[1][tbl.AModel] or APmodule.PlayerModels[2][tbl.AModel] or tbl.AModel
-    tbl.ABodygroups = tbl.ABodygroups or {}
-    for k,v in pairs(tbl.ABodygroups) do
-        if not hg.Appearance.Bodygroups[k] then continue end
-        if not hg.Appearance.Bodygroups[k][tMdl.sex and 2 or 1] then continue end
-        local bodygroup = hg.Appearance.Bodygroups[k][tMdl.sex and 2 or 1][v]
-
-        if not bodygroup then continue end
-
-        local uid = bodygroup["ID"]
-        --print(bodygroup[2],uid,PSmodule.Items[uid],ply:PS_HasItem(uid))
-        if bodygroup[2] and uid and PSmodule.Items[uid] and (!ply:PS_HasItem(uid) and ply:IsPlayer()) then
-            tbl.ABodygroups[k] = nil
-            ply:ChatPrint(v .. " - not bought, removed")
-        end
-    end
-
-    return tbl
-end
-
 local function ForceApplyAppearance(ply, tbl, noModelChange)
     local tMdl = APmodule.PlayerModels[1][tbl.AModel] or APmodule.PlayerModels[2][tbl.AModel] or tbl.AModel
     local mdl = istable(tMdl) and tMdl.mdl or tMdl
@@ -112,8 +72,8 @@ end
 
 
 local function WearAppearance(ply,tbl)
-    local checked = CheckAttachments(ply,tbl)
-    ForceApplyAppearance(ply,checked)
+    if not IsValid(ply) or not ply:IsPlayer() then return end
+    ForceApplyAppearance(ply,tbl)
 end
 
 APmodule.ForceApplyAppearance = ForceApplyAppearance

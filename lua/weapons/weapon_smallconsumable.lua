@@ -104,6 +104,12 @@ if SERVER then
 		end
 
 		org.satiety = org.satiety + 10/5
+
+		-- if the cook made it then you get some stamina back every bite
+		if self:GetNWBool("Cooked", false) then
+			org.stamina[1] = math.min(org.stamina[1] + 25, org.stamina.max)
+		end
+
 		local ply = self:GetOwner()
 		ply:ViewPunch(ang_eat)
 		

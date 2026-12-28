@@ -3,71 +3,19 @@ local curent_panel
 local red_select = Color(0,100,255)
 
 local Selects = {
-    {Title = "Disconnect", Func = function(luaMenu) RunConsoleCommand("disconnect") end},
-    {Title = "Main Menu", Func = function(luaMenu) gui.ActivateGameUI() luaMenu:Close() end},
-    {Title = "Discord", Func = function(luaMenu) luaMenu:Close() gui.OpenURL("https://discord.gg/SjehbjKFjZ")  end},
-    {Title = "Traitor Role",
+    {Title = "Disconnect", Dim = true, Func = function(luaMenu) RunConsoleCommand("disconnect") end},
+    {Title = "Main Menu", Dim = true, Func = function(luaMenu) gui.ActivateGameUI() luaMenu:Close() end},
+    {Title = "Discord", Dim = true, Func = function(luaMenu) luaMenu:Close() gui.OpenURL("https://discord.gg/SjehbjKFjZ")  end},
+    {Title = "Traitors Loadout",
     GamemodeOnly = true,
-    CreatedFunc = function(self, parent, luaMenu)
-        local btn = vgui.Create( "DLabel", self )
-        btn:SetText( "SOE" )
-        btn:SetMouseInputEnabled( true )
-        btn:SizeToContents()
-        btn:SetFont( "ZCity_Small" )
-        btn:SetTall( ScreenScale( 15 ) )
-        btn:Dock(BOTTOM)
-        btn:DockMargin(ScreenScale(20),ScreenScale(10),0,0)
-        btn:SetTextColor(Color(255,255,255))
-        btn:InvalidateParent()
-        btn.RColor = Color(225, 225, 225, 0)
-        btn.WColor = Color(225, 225, 225, 255)
-        btn.x = btn:GetX()
-
-        function btn:DoClick()
-            luaMenu:Close()
-            hg.SelectPlayerRole(nil, "soe")
-        end
-    
-        local selfa = self
-        function btn:Think()
-            self.HoverLerp = selfa.HoverLerp
-            self.HoverLerp2 = LerpFT(0.2, self.HoverLerp2 or 0, self:IsHovered() and 1 or 0)
-                
-            self:SetTextColor(self.RColor:Lerp(self.WColor:Lerp(red_select, self.HoverLerp2), self.HoverLerp))
-            self:SetX(self.x + ScreenScaleH(40) + self.HoverLerp * ScreenScaleH(50))
-        end
-
-        local btn = vgui.Create( "DLabel", btn )
-        btn:SetText( "STD" )
-        btn:SetMouseInputEnabled( true )
-        btn:SizeToContents()
-        btn:SetFont( "ZCity_Small" )
-        btn:SetTall( ScreenScale( 15 ) )
-        btn:Dock(BOTTOM)
-        btn:DockMargin(0,ScreenScale(2),0,0)
-        btn:SetTextColor(Color(255,255,255))
-        btn:InvalidateParent()
-        btn.RColor = Color(225, 225, 225, 0)
-        btn.WColor = Color(225, 225, 225, 255)
-        btn.x = btn:GetX()
-
-        function btn:DoClick()
-            luaMenu:Close()
-            hg.SelectPlayerRole(nil, "standard")
-        end
-    
-        function btn:Think()
-            self.HoverLerp = selfa.HoverLerp
-            self.HoverLerp2 = LerpFT(0.2, self.HoverLerp2 or 0, self:IsHovered() and 1 or 0)
-    
-            self:SetTextColor(self.RColor:Lerp(self.WColor:Lerp(red_select, self.HoverLerp2), self.HoverLerp))
-            self:SetX(self.x + ScreenScaleH(35))
-        end
-    end,
-    Func = function(luaMenu)
-        
-    end,
-    },
+    Func = function(luaMenu,pp)
+        hg.DrawTraitorsLoadout(pp)
+    end},
+    {Title = "Gunman Kit",
+    GamemodeOnly = true,
+    Func = function(luaMenu,pp)
+        hg.DrawGunmanKits(pp)
+    end},
     {Title = "Achievements", Func = function(luaMenu,pp) 
         hg.DrawAchievmentsMenu(pp)
     end},
@@ -98,8 +46,9 @@ local splasheh = {
 }
 
 --print(string.upper('I wish you good health, Jason Statham'))
+-- the font is in eurograd content 2, bahnschrift if you dont have it
 surface.CreateFont("ZC_MM_Title", {
-    font = "Bahnschrift",
+    font = file.Exists("resource/fonts/corporationgames.ttf", "GAME") and "Corporation Games" or "Bahnschrift",
     size = ScreenScale(40),
     weight = 800,
     antialias = true
@@ -158,10 +107,15 @@ function PANEL:Init()
         if hg.PluvTown.Active then
             surface.SetDrawColor(color_white)
             surface.SetMaterial(self.SelectedPluv or Pluv)
-            surface.DrawTexturedRect(0, ScreenScale(27), ScreenScale(35), ScreenScale(27))
+            local top = self.Buttons[#self.Buttons]
+            surface.DrawTexturedRect(0, (IsValid(top) and top:GetY() or h) - self.Title:GetHeight() - ScreenScale(36), ScreenScale(35), ScreenScale(27))
         end
 
-        self.Title:Draw(ScreenScale(15), ScreenScale(50), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 255, TEXT_ALIGN_LEFT)
+        -- always right above the first button
+        local top = self.Buttons[#self.Buttons]
+        local y = (IsValid(top) and top:GetY() or h) - self.Title:GetHeight() - ScreenScale(8)
+
+        self.Title:Draw(ScreenScale(15), y, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, 255, TEXT_ALIGN_LEFT)
     end
 
     self.Buttons = {}
@@ -170,6 +124,11 @@ function PANEL:Init()
         self:AddSelect(lDock, v.Title, v)
     end
 
+
+    if vgui.GetControlTable("ZB_MenuCharacter") then
+        self.Character = vgui.Create("ZB_MenuCharacter", self)
+        self.Character.IsHidden = function() return curent_panel != nil or self.OpeningPanel end
+    end
 
     local bottomDock = vgui.Create("DPanel", self)
     bottomDock:SetPos(ScreenScale(1), ScrH() - ScrH()/10)
@@ -208,7 +167,7 @@ function PANEL:Init()
     zteam:DockMargin(ScreenScale(10), 0, 0, 0)
     zteam:SetFont("ZCity_Tiny")
     zteam:SetTextColor(clr_gray)
-    zteam:SetText("Authors: uzelezz, Sadsalat, \nMr.Point, Zac90, Deka, Mannytko and Leo")
+    zteam:SetText("Authors: uzelezz, Sadsalat, \nMr.Point, Zac90, Deka, Mannytko, Leo")
     zteam:SetContentAlignment(4)
     zteam:SizeToContents()
 end
@@ -241,14 +200,14 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
     btn:SetMouseInputEnabled( true )
     btn:SizeToContents()
     btn:SetFont( "ZCity_Small" )
-    btn:SetTall( ScreenScale( 15 ) )
+    btn:SetTall( ScreenScale( 13.5 ) ) -- a bit smaller so 9 buttons fit under the logo
     btn:Dock(BOTTOM)
-    btn:DockMargin(ScreenScale(15),ScreenScale(1.5),0,0)
+    btn:DockMargin(ScreenScale(15),ScreenScale(1),0,0)
     btn.Func = tbl.Func
     btn.HoveredFunc = tbl.HoveredFunc
     local luaMenu = self 
     if tbl.CreatedFunc then tbl.CreatedFunc(btn, self, luaMenu) end
-    btn.RColor = Color(225,225,225)
+    btn.RColor = tbl.Dim and Color(140,140,150) or Color(225,225,225)
     function btn:DoClick()
         -- ,kz оптимизировать надо, но идёт ошибка(кэшировать бы luaMenu.panelparrent вместо вызова его каждый раз)
         if curent_panel == string.lower(strTitle) then
@@ -265,9 +224,11 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
                 luaMenu.panelparrent.Paint = function(this, w, h) end
                 --btn.Func(luaMenu,luaMenu.panelparrent)
                 curent_panel = nil
+                luaMenu.OpeningPanel = nil
             end)
             return 
         end
+        luaMenu.OpeningPanel = strTitle != "Return"
         some_size_x = luaMenu.panelparrent:GetWide()
         some_size_y = luaMenu.panelparrent:GetTall()
         some_coordinates_x = luaMenu.panelparrent:GetX()
@@ -298,7 +259,7 @@ function PANEL:AddSelect( pParent, strTitle, tbl )
 
         if (crw ~= targetText) or (curent_panel == string.lower(strTitle)) then
             local ntxt = ""
-            local will_text = (curent_panel == string.lower(strTitle) and not strTitle == 'Traitor Role') and '[ '..string.upper(strTitle)..' ]' or strTitle
+            local will_text = strTitle
             for i = 1, #will_text do
                 local char = will_text:sub(i, i)
                 if i <= math.ceil(#will_text * v) then

@@ -16,7 +16,7 @@ end)
 
 --; Adapted from Helix
 
--- HG.DrawBlur находится в cl_pointshop.lua... простите за такое ГОВНО но это нужно чтобы оно везде грузилось нормально.
+-- hg.DrawBlur is in homigrad/libraries/cl_blur.lua
 
 --local hg_coolvetica = ConVarExists("hg_coolvetica") and GetConVar("hg_coolvetica") or CreateClientConVar("hg_coolvetica", "0", true, false, "changes every text to coolvetica because its good", 0, 1)
 local hg_font = ConVarExists("hg_font") and GetConVar("hg_font") or CreateClientConVar("hg_font", "Bahnschrift", true, false, "change every text font to selected because ui customization is cool")
@@ -141,15 +141,65 @@ SKIN.Colours.SegmentedProgress.Text = color_white
 
 SKIN.Colours.Area = {}
 
-SKIN.Colours.Window.TitleActive = Color(0, 0, 0)
+SKIN.Colours.Window.TitleActive = color_white
 SKIN.Colours.Window.TitleInactive = color_white
 
 SKIN.Colours.Button.Normal = color_white
 SKIN.Colours.Button.Hover = color_white
 SKIN.Colours.Button.Down = Color(180, 180, 180)
-SKIN.Colours.Button.Disabled = Color(0, 0, 0, 100)
+SKIN.Colours.Button.Disabled = Color(150, 150, 150)
 
 SKIN.Colours.Label.Default = color_white
+
+-- normal gmod menus use dark text cause they are light grey, ours are black so you couldnt read it
+local text = Color(225, 225, 225)
+local text_dim = Color(150, 150, 150)
+local text_blue = Color(110, 175, 255)
+
+-- text boxes and sliders
+SKIN.colTextEntryText = text
+SKIN.colTextEntryTextCursor = color_white
+SKIN.colTextEntryTextPlaceholder = Color(170, 170, 170)
+SKIN.colNumSliderNotch = Color(255, 255, 255, 90)
+
+SKIN.Colours.Label.Dark = text
+SKIN.Colours.Label.Bright = color_white
+SKIN.Colours.Label.Highlight = text_blue
+
+SKIN.Colours.Tree.Lines = Color(90, 90, 90)
+SKIN.Colours.Tree.Normal = text
+SKIN.Colours.Tree.Hover = text_blue
+SKIN.Colours.Tree.Selected = color_white
+
+SKIN.Colours.Category.Header = color_white
+SKIN.Colours.Category.Header_Closed = color_white
+
+for name, back in pairs({Line = Color(255, 255, 255, 6), LineAlt = Color(255, 255, 255, 12)}) do
+	local line = SKIN.Colours.Category[name]
+
+	line.Text = text
+	line.Text_Hover = color_white
+	line.Text_Selected = color_white
+	line.Text_Disabled = text_dim
+	line.Button = back
+	line.Button_Hover = Color(0, 100, 255, 70)
+	line.Button_Selected = Color(0, 100, 255, 170)
+	line.Button_Disabled = Color(0, 0, 0, 60)
+end
+
+SKIN.Colours.Properties.Line_Normal = Color(255, 255, 255, 6)
+SKIN.Colours.Properties.Line_Hover = Color(0, 100, 255, 70)
+SKIN.Colours.Properties.Line_Selected = Color(0, 100, 255, 170)
+SKIN.Colours.Properties.Column_Normal = Color(255, 255, 255, 12)
+SKIN.Colours.Properties.Column_Hover = Color(0, 100, 255, 70)
+SKIN.Colours.Properties.Column_Selected = Color(0, 100, 255, 170)
+SKIN.Colours.Properties.Column_Disabled = Color(0, 0, 0, 60)
+SKIN.Colours.Properties.Border = Color(0, 0, 0, 150)
+SKIN.Colours.Properties.Title = color_white
+SKIN.Colours.Properties.Label_Normal = text
+SKIN.Colours.Properties.Label_Hover = color_white
+SKIN.Colours.Properties.Label_Selected = color_white
+SKIN.Colours.Properties.Label_Disabled = text_dim
 
 function SKIN.tex.Menu_Strip(x, y, width, height, color)
 	surface.SetDrawColor(0, 0, 0, 200)
@@ -228,6 +278,60 @@ function SKIN:PaintPanel(panel)
 	end
 end
 
+-- these were still white boxes from the normal gmod skin
+local function dark_box(skin, w, h)
+	surface.SetDrawColor(skin.Colours.Background)
+	surface.DrawRect(0, 0, w, h)
+
+	surface.SetDrawColor(0, 0, 0, 180)
+	surface.DrawOutlinedRect(0, 0, w, h)
+end
+
+function SKIN:PaintTree(panel, w, h)
+	if (panel.m_bBackground) then dark_box(self, w, h) end
+end
+
+function SKIN:PaintListView(panel, w, h)
+	if (panel.m_bBackground) then dark_box(self, w, h) end
+end
+
+function SKIN:PaintListBox(panel, w, h)
+	dark_box(self, w, h)
+end
+
+function SKIN:PaintCategoryList(panel, w, h)
+	dark_box(self, w, h)
+end
+
+function SKIN:PaintListViewLine(panel, w, h)
+	if (panel:IsSelected()) then
+		surface.SetDrawColor(0, 100, 255, 170)
+	elseif (panel.Hovered) then
+		surface.SetDrawColor(0, 100, 255, 70)
+	elseif (panel.m_bAlt) then
+		surface.SetDrawColor(255, 255, 255, 8)
+	else
+		return
+	end
+
+	surface.DrawRect(0, 0, w, h)
+end
+
+function SKIN:PaintCollapsibleCategory(panel, w, h)
+	local header = panel:GetHeaderHeight()
+
+	surface.SetDrawColor(0, 0, 0, 150)
+	surface.DrawRect(0, 0, w, h)
+
+	surface.SetDrawColor(ColorAlpha(hg.VGUI.MainColor, 150))
+	surface.DrawRect(0, 0, w, header)
+
+	-- small arrow so you know its closed and not empty
+	if (h <= header and !panel:GetExpanded()) then
+		self.tex.Input.ComboBox.Button.Down(w - 18, h / 2 - 8, 15, 15)
+	end
+end
+
 function SKIN:PaintMenuBackground(panel, width, height, alphaFraction)
 	alphaFraction = alphaFraction or 1
 
@@ -294,7 +398,7 @@ function SKIN:PaintButton(panel)
 		end
 
 		if (panel:GetParent() and panel:GetParent():GetName() == "DListView_Column") then
-			surface.SetDrawColor(color_white)
+			surface.SetDrawColor(ColorAlpha(hg.VGUI.MainColor, 150))
 			surface.DrawRect(0, 0, w, h)
 		end
 

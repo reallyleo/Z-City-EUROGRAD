@@ -1,7 +1,6 @@
 local MODE = MODE
 
 MODE.name = "tdm"
-MODE.BuyTime = 40
 MODE.StartMoney = 6500
 MODE.start_time = 20
 MODE.buymenu = true
@@ -153,13 +152,9 @@ end
 function MODE:CanSpawn()
 end
 
-util.AddNetworkString("tdm_roundend")
 function MODE:EndRound()
-	timer.Simple(2,function()
-		net.Start("tdm_roundend")
-		net.Broadcast()
-	end)
 	local endround, winner = zb:CheckWinner(self:CheckAlivePlayers())
+	zb.SendEndScreen("tdm", {winner = winner})
 	for k,ply in player.Iterator() do
 		if ply:Team() == winner then
 			ply:GiveExp(math.random(15,30))
@@ -182,54 +177,124 @@ function MODE:ShowSpare1(ply ) -- OpenMenu
 end
 
 util.AddNetworkString( "tdm_buyitem" )
+util.AddNetworkString( "tdm_quickbuy" )
 
-local AttachmentPrice = 50
-net.Receive("tdm_buyitem",function(len,ply)
-	if !CurrentRound().buymenu then return end
-	if ((zb.ROUND_START or 0) + 40 < CurTime()) then ply:ChatPrint("Time's up!") return end
-	local tItem = net.ReadTable()
-	if not istable(tItem) then return end
-	local category = tItem[1]
-	local index = tItem[2]
-	if not category or not index then return end
-	local buyItems = CurrentRound().BuyItems
-	if not buyItems or not buyItems[category] or not buyItems[category][index] then return end
-	local item = buyItems[category][index]
+local function CanBuy(ply)
+	local round = CurrentRound()
 
-	if not item then return end
+	if(!round or !round.buymenu or !ply:Alive())then return false end
 
-	if tItem[3] then
-		if not ply:HasWeapon(item.ItemClass) then ply:ChatPrint("You can't buy this attachment without a weapon.") return end
-		if ((ply:GetNWInt("TDM_Money",0) - AttachmentPrice) < 0) then ply:ChatPrint("Not enough money.") return end
+	if((zb.ROUND_START or 0) + MODE.BuyTime < CurTime())then
+		ply:ChatPrint("Time's up!")
 
-		local wep = ply:GetWeapon(item.ItemClass)
-		hg.AddAttachmentForce( ply,wep,tItem[3] )
-		ply:SetNWInt( "TDM_Money", ply:GetNWInt("TDM_Money",0) - AttachmentPrice )
-		ply:EmitSound("items/itempickup.wav")
-
-		return
+		return false
 	end
 
-	if ((ply:GetNWInt("TDM_Money",0) - item.Price) < 0) then ply:ChatPrint("Not enough money.") return end
+	return true
+end
+
+-- gives false if you got nothing, so you dont lose the money
+local function GiveItem(ply, item)
 	local ent = ply:Give(item.ItemClass)
-	
-	if ent.Use and IsValid(ent) then
-		ent:Use( ply )
+	if(!IsValid(ent))then return false end
+
+	-- this has to be before Use, or else you always get the normal amount
+	if(item.Amount)then
+		ent.AmmoCount = item.Amount
 	end
 
-	if IsValid(ent) and ent:GetClass() == "weapon_bloodbag" then
+	if(ent:GetClass() == "weapon_bloodbag")then
 		ent.bloodtype = "o-"
 		ent.modeValues[1] = 1
 	end
 
-	if item.Amount then
-		ent.AmmoCount = item.Amount
+	if(ent.GetPrimaryAmmoType and ent:GetMaxClip1() > 0)then
+		ply:GiveAmmo(ent:GetMaxClip1(), ent:GetPrimaryAmmoType(), true)
 	end
 
-	if ent.GetPrimaryAmmoType then
-		ply:GiveAmmo(ent:GetMaxClip1() * 1,ent:GetPrimaryAmmoType(),true)
+	if(ent.Use)then
+		ent:Use(ply)
 	end
 
-	ply:SetNWInt( "TDM_Money", ply:GetNWInt("TDM_Money",0) - item.Price )
-	ply:EmitSound("items/itempickup.wav")
+	if(item.Type == "Armor" and !MODE.HasItem(ply, item))then
+		SafeRemoveEntity(ent)
+
+		return false
+	end
+
+	return true
+end
+
+local function Buy(ply, item, atts)
+	if(!MODE.IsItemAvailable(item))then return false end
+
+	if(!MODE.CanTeamBuy(item, ply:Team()))then
+		ply:ChatPrint("Your team can't buy this.")
+
+		return false
+	end
+
+	local price, new_atts, owned = MODE.GetBuyPrice(ply, item, atts)
+	local money = ply:GetNWInt("TDM_Money", 0)
+
+	if(owned and #new_atts == 0)then
+		ply:ChatPrint("You already have this.")
+
+		return false
+	end
+
+	if(money < price)then
+		ply:ChatPrint("Not enough money.")
+
+		return false
+	end
+
+	if(!owned and !GiveItem(ply, item))then return false end
+
+	if(#new_atts > 0)then
+		hg.AddAttachmentForce(ply, ply:GetWeapon(item.ItemClass), new_atts)
+	end
+
+	ply:SetNWInt("TDM_Money", money - price)
+
+	return true
+end
+
+net.Receive("tdm_buyitem", function(len, ply)
+	if(!CanBuy(ply))then return end
+
+	local category = MODE.BuyItems[net.ReadString()]
+	local item = category and category[net.ReadString()]
+	local atts = {}
+
+	for i = 1, net.ReadUInt(3) do
+		atts[i] = net.ReadString()
+	end
+
+	if(!istable(item))then return end
+
+	if(Buy(ply, item, atts))then
+		ply:EmitSound("items/itempickup.wav")
+	end
+end)
+
+net.Receive("tdm_quickbuy", function(len, ply)
+	if(!CanBuy(ply))then return end
+
+	local bought = false
+
+	for _, info in ipairs(MODE.GetQuickBuy(ply)) do
+		local item = MODE.BuyItems[info[1]][info[2]]
+
+		-- buys what you can afford and skips the rest
+		if(item.Price <= ply:GetNWInt("TDM_Money", 0) and Buy(ply, item, {}))then
+			bought = true
+		end
+	end
+
+	if(bought)then
+		ply:EmitSound("items/itempickup.wav")
+	else
+		ply:ChatPrint("Nothing to buy, or not enough money.")
+	end
 end)

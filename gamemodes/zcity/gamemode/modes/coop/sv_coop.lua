@@ -471,11 +471,9 @@ function MODE:GiveDefaultEquipment(ply, playerClass, hasGordon, medicCount, maxM
     return wasGordon, wasMedic, wasGrenadier
 end
 
-util.AddNetworkString("coop_roundend")
 function MODE:EndRound()
-    timer.Simple(2, function()
-        net.Start("coop_roundend")
-        net.Broadcast()
+    zb.SendEndScreen("coop", {completed = hg.MapCompleted or false}, function(ply)
+        return {leader = ply.PlayerClassName == "Gordon"}
     end)
 end
 

@@ -721,7 +721,6 @@ function PANEL:PostInit()
         
         for k, v in SortedPairs(hg.Accessories) do
             if v.placement != "head" and v.placement != "ears" then continue end
-            if not lply:PS_HasItem(k) and v.bPointShop and !hg.Appearance.GetAccessToAll(lply) then continue end
             
             hatSelectMenu:AddAccessoryIcon(v.model, k, v, 
                 function(accessorKey)
@@ -792,7 +791,6 @@ function PANEL:PostInit()
         
         for k, v in SortedPairs(hg.Accessories) do
             if v.placement != "face" then continue end
-            if not lply:PS_HasItem(k) and v.bPointShop and !hg.Appearance.GetAccessToAll(lply) then continue end
             
             faceSelectorMenu:AddAccessoryIcon(v.model, k, v,
                 function(accessorKey)
@@ -864,7 +862,6 @@ function PANEL:PostInit()
         
         for k, v in SortedPairs(hg.Accessories) do
             if v.placement != "torso" and v.placement != "spine" then continue end
-            if not lply:PS_HasItem(k) and v.bPointShop and !hg.Appearance.GetAccessToAll(lply) then continue end
             
             bodySelectorMenu:AddAccessoryIcon(v.model, k, v,
                 function(accessorKey)
@@ -1049,7 +1046,6 @@ function PANEL:PostInit()
         main.modelPosID = "Hands"
         glovesSelectorMenu = DermaMenu()
         for k, v in SortedPairs(hg.Appearance.Bodygroups["HANDS"][tMdl.sex and 2 or 1]) do
-            if not lply:PS_HasItem(v["ID"]) and v[2] and !hg.Appearance.GetAccessToAll(lply) then continue end
             glovesSelectorMenu:AddOption(k,function()
 				surface.PlaySound("player/weapon_draw_0"..math.random(2, 5)..".wav")
                 main.AppearanceTable.ABodygroups = main.AppearanceTable.ABodygroups or {}
@@ -1112,13 +1108,10 @@ function hg.CreateApperanceMenu(ParentPanel)
         hg.Appearance.PrecacheModels()
     end
 
-    hg.PointShop:SendNET( "SendPointShopVars", nil, function( data )
-        if IsValid(zpan) then
-            zpan:Close()
-        end
-        zpan = vgui.Create("HG_AppearanceMenu",ParentPanel)
-        zpan:SetSize(ParentPanel:GetWide(),ParentPanel:GetTall())
-        zpan:SetPos(0,0)
-    end)
-    
+    if IsValid(zpan) then
+        zpan:Close()
+    end
+    zpan = vgui.Create("HG_AppearanceMenu",ParentPanel)
+    zpan:SetSize(ParentPanel:GetWide(),ParentPanel:GetTall())
+    zpan:SetPos(0,0)
 end

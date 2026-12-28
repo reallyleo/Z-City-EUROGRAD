@@ -46,7 +46,6 @@ function MODE.GuiltCheck(Attacker, Victim, add, harm, amt)
 end
 
 util.AddNetworkString("riot_start")
-util.AddNetworkString("riot_roundend")
 
 function MODE:Intermission()
     game.CleanUpMap()
@@ -83,10 +82,9 @@ end
 
 
 function MODE:EndRound()
-    timer.Simple(2,function()
-        net.Start("riot_roundend")
-        net.Broadcast()
-    end)
+    local _, winner = zb:CheckWinner(self:CheckAlivePlayers())
+
+    zb.SendEndScreen("riot", {winner = winner and winner - 1}) -- 0 rioters, 1 police
 end
 
 

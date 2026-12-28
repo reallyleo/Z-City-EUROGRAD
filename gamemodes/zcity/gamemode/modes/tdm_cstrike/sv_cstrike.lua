@@ -68,6 +68,7 @@ function MODE:Intermission()
 
     if self.GameStarted then
         zb.Winners = {}
+        zb.CSHistory = {}
         zb.bombexploded = nil
         zb.bomb = nil
         --zb.rtype = zb.nextcsround or (math.random(2) == 1 and "bomb" or "hostage")
@@ -180,12 +181,8 @@ function MODE:EndRound()
     zb.RoundsLeft = zb.RoundsLeft or self.Rounds
     zb.Winners = zb.Winners or {}
 
-	timer.Simple(2,function()
-		net.Start("tdm_roundend")
-		net.Broadcast()
-	end)
-
     local winner = 3
+    local exploded = zb.bombexploded
 
 	local tbl = zb:CheckAliveTeams(true)
     local tcount = #tbl[0]
@@ -259,7 +256,30 @@ function MODE:EndRound()
     end
 
     local winnerprt = (winner == 1 and "Counter-Terrorists") or (winner == 0 and "Terrorists") or "Nobody"
-    
+
+    zb.CSHistory = zb.CSHistory or {}
+    zb.CSHistory[#zb.CSHistory + 1] = winner
+
+    local score = {0, 0}
+    for _, team_ in ipairs(zb.CSHistory) do
+        if score[team_ + 1] then score[team_ + 1] = score[team_ + 1] + 1 end
+    end
+
+    local reason
+    if zb.rtype == "bomb" and exploded then
+        reason = "The bomb exploded"
+    elseif zb.rtype == "bomb" and winner == 1 and IsValid(zb.bomb) and zb.bomb.addtime and not zb.bomb.active then
+        reason = "The bomb was defused"
+    end
+
+    zb.SendEndScreen("cstrike", {
+        winner = winner,
+        reason = reason,
+        score = score, -- terrorists, counter-terrorists
+        history = table.Copy(zb.CSHistory),
+        rounds = self.Rounds
+    })
+
 	for k,ply in player.Iterator() do
 		if ply:Team() == winner then
 			ply:GiveExp(math.random(15,30))

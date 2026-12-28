@@ -2,6 +2,15 @@ local greendarker = Color(3, 32, 3)
 local green = Color(10, 120, 10)
 local notif = 0
 
+local goals = {
+	bomb = {[0] = "Plant the bomb or kill the other team.", [1] = "Stop the bomb or kill the other team."},
+	hostage = {[0] = "Keep the hostage or kill the other team.", [1] = "Rescue the hostage or kill the other team."},
+}
+
+function MODE:GetGoal(team_id)
+	return goals[zb.rtype] and goals[zb.rtype][team_id]
+end
+
 function MODE:AddHudPaint()
     local w, h = ScreenScale(60), ScreenScale(10)
     local ply = LocalPlayer()

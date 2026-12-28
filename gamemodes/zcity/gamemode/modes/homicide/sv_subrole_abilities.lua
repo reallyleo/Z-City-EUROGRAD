@@ -25,7 +25,7 @@ util.AddNetworkString("HMCD_UpdateChemicalResistance")
 hook.Add("PlayerPostThink", "HMCD_SubRoles_Abilities", function(ply)
 	if(MODE.RoleChooseRoundTypes[MODE.Type])then
 		if(ply:Alive() and ply.organism and not ply.organism.otrub)then
-			if(ply.SubRole == "traitor_infiltrator" or ply.SubRole == "traitor_infiltrator_soe")then
+			if(hg.HasTraitorSkill(ply, "disguise"))then
 				if(ply:KeyDown(IN_WALK))then
 					if(ply:KeyPressed(IN_RELOAD))then
 						local aim_ent, other_ply = hg.eyeTrace(ply,85).Entity
@@ -51,6 +51,7 @@ hook.Add("PlayerPostThink", "HMCD_SubRoles_Abilities", function(ply)
 								hg.Appearance.ForceApplyAppearance(char, other_appearance, true)
 							end
 							ply:EmitSound("snd_jack_hmcd_disguise.wav",35,math.random(90,110),0.5)
+							ply.UsedDisguise = true
 
 							--local duplicator_data = duplicator.CopyEntTable(ply)
 							--duplicator.DoGeneric(aim_ent, duplicator_data)
@@ -64,6 +65,11 @@ hook.Add("PlayerPostThink", "HMCD_SubRoles_Abilities", function(ply)
 						end
 					end
 					
+				end
+			end
+
+			if(hg.HasTraitorSkill(ply, "neckbreak"))then
+				if(ply:KeyDown(IN_WALK))then
 					if(ply:KeyPressed(IN_USE))then
 						local aim_ent, other_ply = MODE.GetPlayerTraceToOther(ply)
 						
@@ -86,7 +92,8 @@ hook.Add("PlayerPostThink", "HMCD_SubRoles_Abilities", function(ply)
 				end
 			end
 			
-			if(ply.SubRole == "traitor_assasin" or ply.SubRole == "traitor_assasin_soe")then
+			-- neck break is on the same keys so that one goes first if you can do it
+			if(hg.HasTraitorSkill(ply, "disarm") and !ply.Ability_NeckBreak)then
 				if(ply:KeyDown(IN_WALK))then
 					if(ply:KeyPressed(IN_USE))then
 						local aim_ent, other_ply, trace = MODE.GetPlayerTraceToOther(ply, nil, MODE.DisarmReach)
@@ -116,7 +123,7 @@ hook.Add("PlayerPostThink", "HMCD_SubRoles_Abilities", function(ply)
 				end
 			end
 
-			if(ply.SubRole == "traitor_chemist")then
+			if(hg.HasTraitorSkill(ply, "chemresist"))then
 				DegradeChemicalsOfPlayer(ply)
 				
 				if(!ply.PassiveAbility_ChemicalAccumulation_NextNetworkTime or ply.PassiveAbility_ChemicalAccumulation_NextNetworkTime <= CurTime())then

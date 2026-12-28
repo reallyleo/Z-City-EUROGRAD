@@ -224,6 +224,8 @@ function MODE:EndRound()
 	end)
 
 	local endround, winner = zb:CheckWinner(self:CheckAlivePlayers())
+	zb.SendEndScreen("gwars", {winner = winner})
+
 	for k,ply in player.Iterator() do
 		if ply:Team() == winner then
 			ply:GiveExp(math.random(15,30))

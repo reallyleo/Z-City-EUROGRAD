@@ -58,10 +58,24 @@ end
 
 EXP.OpenedAccount = EXP.OpenedAccount or nil
 local needCallback = false
+-- looks the same as when you get an achievement
+net.Receive("zb_level_up",function()
+    local level = net.ReadUInt(16)
+    local bands = zb.Experience.Bands
+
+    table.insert(hg.achievements.NewAchievements, 1, {
+        time = CurTime() + 7.5,
+        title = "Level up!",
+        name = "Level " .. level,
+        mat = bands[math.max(#bands - level + 1, 1)].icon,
+    })
+    surface.PlaySound("homigrad/vgui/achievement_earned.wav")
+end)
+
 net.Receive("zb_xp_get",function()
     local ply = net.ReadEntity()
     ply.skill = net.ReadFloat()
-    ply.exp = net.ReadInt(19)
+    ply.exp = net.ReadInt(32)
     --print(ply.exp,ply.skill)
     if needCallback then
         if IsValid(EXP.OpenedAccount) then

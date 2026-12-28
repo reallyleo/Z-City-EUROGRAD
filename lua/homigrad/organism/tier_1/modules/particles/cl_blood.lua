@@ -75,6 +75,31 @@ end
 
 local hg_old_blood = ConVarExists("hg_old_blood") and GetConVar("hg_old_blood") or CreateClientConVar("hg_old_blood", 0, true, false, "new decals, or old", 0, 1)
 
+-- the drips from casualties unknown, they are in eurograd content 2. if someone dont have it then the old 4 play
+local new_drips = 22
+local has_new_drips = file.Exists("sound/eurograd/blooddrip/drip1.wav", "GAME")
+local last_drip = 0
+
+function hg.BloodDripSound()
+	if not has_new_drips then return "homigrad/blooddrip" .. math_random(1, 4) .. ".wav" end
+
+	-- never the same one twice in a row
+	local i = math_random(1, new_drips - 1)
+	if i >= last_drip then i = i + 1 end
+	last_drip = i
+
+	return "eurograd/blooddrip/drip" .. i .. ".wav"
+end
+
+local function drip_sound(pos, tr)
+	local metal = tr.MatType == MAT_METAL
+
+	sound.Play(hg.BloodDripSound(), pos, math_random(10, 60), metal and math_random(100, 120) or math_random(80, 120))
+	if metal then
+		sound.Play("zbattle/blood_drop_metal.mp3", pos, math_random(10, 40), math_random(100, 120))
+	end
+end
+
 hg.bloodpositions = hg.bloodpositions or {}
 hg.bloodcount = hg.bloodcount or 0
 local function decalBlood(pos, normal, tr, artery, owner)
@@ -98,17 +123,11 @@ local function decalBlood(pos, normal, tr, artery, owner)
 				if hg.bloodpositions[vec] < 6 then
 					util.Decal("Arterial.Blood2"..math.Clamp(hg.bloodpositions[vec], 1, 5), pos + normal, pos - normal, owner)
 				end
-				sound.Play("homigrad/blooddrip" .. math_random(1, 4) .. ".wav", pos, math.random(10, 60), tr.MatType == MAT_METAL and math.random(100, 120) or math.random(80, 120))
-				if tr.MatType == MAT_METAL then
-					sound.Play("zbattle/blood_drop_metal.mp3", pos, math.random(10, 40), tr.MatType == MAT_METAL and math.random(100, 120) or math.random(80, 120))
-				end
+				drip_sound(pos, tr)
 			//end)
 		else
 			util.Decal("Arterial.Blood1", pos + normal, pos - normal, owner)
-			sound.Play("homigrad/blooddrip" .. math_random(1, 4) .. ".wav", pos, math.random(10, 60), tr.MatType == MAT_METAL and math.random(100, 120) or math.random(80, 120))
-			if tr.MatType == MAT_METAL then
-				sound.Play("zbattle/blood_drop_metal.mp3", pos, math.random(10, 40), tr.MatType == MAT_METAL and math.random(100, 120) or math.random(80, 120))
-			end
+			drip_sound(pos, tr)
 		end
 	else
 		if !hg_old_blood:GetBool() then
@@ -117,10 +136,7 @@ local function decalBlood(pos, normal, tr, artery, owner)
 			//timer.Simple(0.1, function()
 				hg.bloodpositions[vec] = (hg.bloodpositions[vec] or 0) + 1
 				
-				sound.Play("homigrad/blooddrip" .. math_random(1, 4) .. ".wav", pos, math.random(10, 60), tr.MatType == MAT_METAL and math.random(100, 120) or math.random(80, 120))
-				if tr.MatType == MAT_METAL then
-					sound.Play("zbattle/blood_drop_metal.mp3", pos, math.random(10, 40), tr.MatType == MAT_METAL and math.random(100, 120) or math.random(80, 120))
-				end
+				drip_sound(pos, tr)
 
 				if hg.bloodpositions[vec] < 6 then
 					util.Decal("Normal.Blood2"..math.Clamp((hg.bloodpositions[vec] or 0) + math.random(0, 2), 1, 5), pos + normal, pos - normal, owner)
@@ -133,10 +149,7 @@ local function decalBlood(pos, normal, tr, artery, owner)
 			//end)
 		else
 			util.Decal("Normal.Blood1", pos + normal, pos - normal, owner)
-			sound.Play("homigrad/blooddrip" .. math_random(1, 4) .. ".wav", pos, math.random(10, 60), tr.MatType == MAT_METAL and math.random(100, 120) or math.random(80, 120))
-			if tr.MatType == MAT_METAL then
-				sound.Play("zbattle/blood_drop_metal.mp3", pos, math.random(10, 40), tr.MatType == MAT_METAL and math.random(100, 120) or math.random(80, 120))
-			end
+			drip_sound(pos, tr)
 		end
 	end
 end

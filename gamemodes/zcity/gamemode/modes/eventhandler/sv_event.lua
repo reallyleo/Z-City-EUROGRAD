@@ -17,7 +17,6 @@ local radius = nil
 local mapsize = 7500
 
 util.AddNetworkString("event_start")
-util.AddNetworkString("event_end")
 util.AddNetworkString("event_eventers_update")
 util.AddNetworkString("event_loot_update")
 util.AddNetworkString("event_loot_sync")
@@ -498,10 +497,9 @@ function MODE:EndRound()
         timer.Remove("EventLootSpawnTimer")
     end
     
-    timer.Simple(2, function()
-        net.Start("event_end")
-        local ent = zb:CheckAlive(true)[1]
-        net.WriteEntity(IsValid(ent) and ent:Alive() and ent or NULL)
-        net.Broadcast()
+    local winner = zb:CheckAlive(true)[1]
+
+    zb.SendEndScreen("lastalive", {}, function(ply)
+        return {won = ply == winner}
     end)
 end
