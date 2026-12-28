@@ -32,15 +32,26 @@ function Player:GiveSwep(list, mulClip1) -- улучшенный tdm.GiveSwep
 end
 
 util.AddNetworkString("setupclass")
-hook.Add("PlayerInitializeSpawn", "PlayerClass", function(plySend)
-	for i, ply in player.Iterator() do
-		if not ply:GetPlayerClass() then continue end
-		net.Start("setupclass")
-		net.WriteEntity(ply)
-		net.WriteString(ply:GetNWString("Class"))
-		net.WriteString(ply:GetNWString("ClassOld"))
-		net.Send(plySend)
-	end
+-- new players need to know the classes of everybody who is already here
+gameevent.Listen("OnRequestFullUpdate")
+hook.Add("OnRequestFullUpdate", "PlayerClass", function(data)
+	local plySend = Player(data.userid)
+	if not IsValid(plySend) or plySend.gotClasses then return end
+	plySend.gotClasses = true
+
+	timer.Simple(3, function()
+		if not IsValid(plySend) then return end
+
+		for i, ply in player.Iterator() do
+			if ply == plySend or not ply:GetPlayerClass() then continue end
+			net.Start("setupclass")
+			net.WriteEntity(ply)
+			net.WriteString(ply.PlayerClassName)
+			net.WriteString("")
+			net.WriteTable({})
+			net.Send(plySend)
+		end
+	end)
 end)
 
 hook.Add("PostPostPlayerDeath", "PlayerClass", function(ply, ragdoll)

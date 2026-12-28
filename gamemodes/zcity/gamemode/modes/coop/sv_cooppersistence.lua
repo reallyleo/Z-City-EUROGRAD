@@ -239,12 +239,19 @@ function hg.CoopPersistence.HasSurvivedGordon()
     local loadedData = hg.CoopPersistence.LoadedData or {}
     
     for steamid, data in pairs(loadedData) do
-        if data.PlayerClass == "Gordon" or data.Role == "Freeman" then
+        -- only when he is still here, or nobody gets to be gordon
+        if (data.PlayerClass == "Gordon" or data.Role == "Freeman") and IsValid(player.GetBySteamID(steamid)) then
             return true, steamid
         end
     end
     
     return false, nil
+end
+
+-- gordon doesnt have the suit on the first levels, dont give it to him for free
+function hg.CoopPersistence.NoSuitYet(data)
+    local mapData = CurrentRound().Maps[game.GetMap()]
+    return not data.HEV and mapData ~= nil and mapData.PlayerEqipment == "citizen"
 end
 
 function hg.CoopPersistence.GetPlayerData(steamid)
@@ -286,6 +293,9 @@ end)
 
 
 hook.Add("PlayerSpawn", "CoopPersistence_MidRoundSpawn", function(ply)
+    if OverrideSpawn then return end -- getting up from the ragdoll is also a spawn, gordon turned into a refugee from this
+    if ply.coopPossess then return end -- took over an npc, gets his class there
+
     if not CurrentRound or CurrentRound().name ~= "coop" then return end
     if not zb or zb.ROUND_STATE ~= 1 then return end 
     timer.Simple(0.5, function()
@@ -311,7 +321,7 @@ hook.Add("PlayerSpawn", "CoopPersistence_MidRoundSpawn", function(ply)
                 
                
                 if savedPlayerClass == "Gordon" or savedRole == "Freeman" then
-                    ply:SetPlayerClass("Gordon", {bRestored = true})
+                    ply:SetPlayerClass("Gordon", {bRestored = true, bNoSuit = hg.CoopPersistence.NoSuitYet(data)})
                     zb.GiveRole(ply, "Freeman", Color(255, 155, 0))
                 elseif savedSubClass == "medic" then
                     ply.subClass = "medic"

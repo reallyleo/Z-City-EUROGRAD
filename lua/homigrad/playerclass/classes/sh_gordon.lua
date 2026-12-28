@@ -114,7 +114,7 @@ function CLASS.On(self, data)
         end)
 
         createhev(self)
-    elseif bRestored then
+    elseif bRestored and not data.bNoSuit then
         if self.organism then
             self.organism.recoilmul = 0.2
             self.organism.meleespeed = 2

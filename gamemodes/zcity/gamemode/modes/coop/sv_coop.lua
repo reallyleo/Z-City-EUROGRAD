@@ -346,7 +346,7 @@ function MODE:GiveEquipment()
                     
                     if savedPlayerClass == "Gordon" or savedRole == "Freeman" then
                        
-                        ply:SetPlayerClass("Gordon", {bRestored = true})
+                        ply:SetPlayerClass("Gordon", {bRestored = true, bNoSuit = hg.CoopPersistence.NoSuitYet(data)})
                         zb.GiveRole(ply, "Freeman", clr_rebel)
                         hasGordon = true
                     elseif savedSubClass == "medic" then
@@ -386,12 +386,10 @@ function MODE:GiveEquipment()
                     
                     hg.CoopPersistence.MarkPlayerRestored(ply:SteamID())
                 else
-                    self:GiveDefaultEquipment(ply, playerClass, hasGordon, medicCount, maxMedics, savedGordonExists)
-                    if not hasGordon and not ply:IsBot() and not savedGordonExists then
-                        hasGordon = true
-                    elseif medicCount < maxMedics then
-                        medicCount = medicCount + 1
-                    end
+                    local wasGordon, wasMedic, wasGrenadier = self:GiveDefaultEquipment(ply, playerClass, hasGordon, medicCount, maxMedics, grenadierCount, maxGrenadier, savedGordonExists)
+                    if wasGordon then hasGordon = true end
+                    if wasMedic then medicCount = medicCount + 1 end
+                    if wasGrenadier then grenadierCount = grenadierCount + 1 end
                 end
             else
                 local wasGordon, wasMedic, wasGrenadier = self:GiveDefaultEquipment(ply, playerClass, hasGordon, medicCount, maxMedics, grenadierCount, maxGrenadier, savedGordonExists)
@@ -547,7 +545,9 @@ local function PossessNPC(ply, npc)
     
     npc:Remove()
     
+    ply.coopPossess = true
     ply:Spawn()
+    ply.coopPossess = nil
     ply:SetPos(npcPos)
     ply:SetEyeAngles(Angle(0, npcAngles.y, 0))
     ply:SetHealth(math.max(npcHealth, 50))
