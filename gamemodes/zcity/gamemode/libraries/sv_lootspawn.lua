@@ -377,11 +377,10 @@ local functions_break = {
         if weapon.SetInfo then weapon:SetInfo(ent.inventory.Weapons[wep]) end
     end,
     ["Ammo"] = function(ent, ammo)
-		local ammo = isnumber(ammo) and ammo or game.GetAmmoID(hg.ammotypes[ammo].name)
-		local tp = hg.ammotypes[game.GetAmmoName(ammo)]
-		if !tp then return end
-		local ammo = tp.name
-		local ent2 = ents.Create("ent_ammo_" .. ammo)
+		local tp = hg.ammotypeshuy[game.GetAmmoName(ammo) or ""]
+		if !tp or ent.inventory.Ammo[ammo] < 1 then return end
+		local ent2 = ents.Create("ent_ammo_" .. tp.name)
+		if !IsValid(ent2) then return end
         ent2:Spawn()
         ent2:SetPos(ent:GetPos())
         ent2:SetAngles(ent:GetAngles())
@@ -389,6 +388,7 @@ local functions_break = {
     end,
     ["Armor"] = function(ent, armor)
         local ent2 = ents.Create("ent_armor_" .. armor)
+		if !IsValid(ent2) then return end
         ent2:Spawn()
         ent2:SetPos(ent:GetPos())
         ent2:SetAngles(ent:GetAngles())
@@ -457,9 +457,15 @@ hook.Add("PropBreak", "LootSpawn", function(ply,ent)
 	hook.Run("ZB_InventoryChecked", ply, ent)
 
 	for tab, tbl in pairs(ent.inventory) do
+		if !functions_break[tab] then continue end
+
 		for k,v in pairs(tbl) do
-			functions_break[tab](ent, k)
+			functions_break[tab](ent, tab == "Attachments" and v or k)
 		end
+	end
+
+	for _, armor in pairs(ent.armors or {}) do
+		functions_break["Armor"](ent, armor)
 	end
 end)
 
@@ -508,107 +514,30 @@ local function MakeRandomSpawns(basepoints,iterations,maxiterations,tbl)
 	return MakeRandomSpawns(basepoints,iterations,maxiterations,tbl)
 end
 
-local spawns = {}
-local tbl = {}
-
---[[for i, ent in pairs(ents.FindByClass("info_*")) do
-	table.insert(spawns, ent:GetPos())
-end
-
-local navmeshareas = navmesh.GetAllNavAreas()
-for i, k in pairs(navmeshareas) do
-	table.insert(spawns,k:GetCenter())
-end
-
-table.CopyFromTo(spawns,tbl)
-
-local tbladd = MakeRandomSpawns(tbl,0,500,{})
-local tblnew = zb.TranslateVectorsToPoints(tbladd)
-table.CopyFromTo(tbladd,spawns)]]--
-
-hook.Add( "InitPostEntity", "some_unique_name", function()
-	spawns = {}
-	for i, ent in pairs(ents.FindByClass("info_*")) do
-		table.insert(spawns, ent:GetPos())
+-- once per map is enough, it was done and saved every round before
+hook.Add("InitPostEntity", "some_unique_name", function()
+	local spawns = {}
+	for _, ent in ipairs(ents.FindByClass("info_*")) do
+		spawns[#spawns + 1] = ent:GetPos()
 	end
 
-	local navmeshareas = navmesh.GetAllNavAreas()
-	for i, k in pairs(navmeshareas) do
-		if k:IsUnderwater() then continue end
-
-		table.insert(spawns,k:GetCenter())
+	for _, area in ipairs(navmesh.GetAllNavAreas()) do
+		if not area:IsUnderwater() then spawns[#spawns + 1] = area:GetCenter() end
 	end
 
-	tbl = {}
-	table.CopyFromTo(spawns,tbl)
+	if #spawns == 0 then return end
 
-	local tbladd = MakeRandomSpawns(tbl,0,500,{})
-	local tblnew = zb.TranslateVectorsToPoints(tbladd)
-	table.CopyFromTo(tbladd,spawns)
-end )
---zb.SendSpecificPointsToPly(Player(2), "RandomSpawns", true)
-
-spawns = {}
-for i, ent in pairs(ents.FindByClass("info_*")) do
-	table.insert(spawns, ent:GetPos())
-end
-
-local navmeshareas = navmesh.GetAllNavAreas()
-for i, k in pairs(navmeshareas) do
-	if k:IsUnderwater() then continue end
-
-	table.insert(spawns,k:GetCenter())
-end
-
-if #spawns > 0 then
-	tbl = {}
-	table.CopyFromTo(spawns,tbl)
-
-	local tbladd = MakeRandomSpawns(tbl,0,500,{})
-	local tblnew = zb.TranslateVectorsToPoints(tbladd)
-		
-	zb.SaveMapPoints( "RandomSpawns", tblnew )
-	--zb.SendSpecificPointsToPly(Entity(1), "RandomSpawns", true)
-	
-	table.Add(spawns,tbladd)
-end
-
-local hook_Run = hook.Run
-hook.Add("PostCleanupMap", "addboxs", function()
-	if timer.Exists("SpawnTheBoxes") then timer.Remove("SpawnTheBoxes") end
-	timer.Simple(.5,function()
-		spawns = {}
-		local spawnsCount = 0
-		for _, ent in ipairs(ents.FindByClass("info_*")) do
-			spawnsCount = spawnsCount + 1
-			spawns[spawnsCount] = ent:GetPos()
-		end
-
-		for i = 1, #navmeshareas do
-			local area = navmeshareas[i]
-			if area:IsUnderwater() then continue end
-
-			spawnsCount = spawnsCount + 1
-			spawns[spawnsCount] = area:GetCenter()
-		end
-
-		tbl = {}
-		table.CopyFromTo(spawns, tbl)
-
-		local tbladd = MakeRandomSpawns(tbl,0,500,{})
-		local tblnew = zb.TranslateVectorsToPoints(tbladd)
-			
-		zb.SaveMapPoints( "RandomSpawns", tblnew )
-		--zb.SendSpecificPointsToPly(Entity(1), "RandomSpawns", true)
-
-		table.Add(spawns,tbladd)
-
-		timer.Create("SpawnTheBoxes", 8, 0, function() hook_Run("Boxes Think") end)
-	end)
+	zb.SaveMapPoints("RandomSpawns", zb.TranslateVectorsToPoints(MakeRandomSpawns(spawns, 0, 500, {})))
+	zb.GetMapPoints("RandomSpawns", true)
 end)
 
-if timer.Exists("SpawnTheBoxes") then timer.Remove("SpawnTheBoxes") end
-timer.Create("SpawnTheBoxes", 8, 0, function() hook_Run("Boxes Think") end)
+local hook_Run = hook.Run
+local function start_boxes()
+	timer.Create("SpawnTheBoxes", 8, 0, function() hook_Run("Boxes Think") end)
+end
+
+hook.Add("PostCleanupMap", "addboxs", start_boxes)
+start_boxes()
 
 local vec = Vector(0, 0, 64)
 local vec_dist = Vector(500,500,500)

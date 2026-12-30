@@ -65,19 +65,20 @@ end
 
 hook.Add( "PlayerSpawn", "ResponsiveHits_PlayerSpawn", setBloodonSpawn )
 hook.Add( "OnEntityCreated", "ResponsiveHits_OnEntityCreated", function( ent )
+    if not IsValid( ent ) or not ent:IsNPC() then return end
+
     timer.Simple( 0, function()
         if not IsValid( ent ) then return end
-        if not ent:IsNPC() then return end
         setBloodonSpawn( ent )
     end )
 end )
 
 --; npc_sniper prikols. check this shit: https://developer.valvesoftware.com/wiki/Npc_sniper
 hook.Add( "OnEntityCreated", "SniperShit", function( ent )
+	if not IsValid( ent ) or ent:GetClass() ~= "npc_sniper" then return end
+
 	timer.Simple( 0, function()
 		if not IsValid( ent ) then return end
-		if ent:GetClass() ~= "npc_sniper" then return end
-		
 		--;; Stupid flags 
 		ent:SetKeyValue( "misses", "0" )  
 		ent:SetKeyValue( "PaintInterval", "0.1" ) 
@@ -96,12 +97,14 @@ hook.Add( "OnEntityCreated", "SniperShit", function( ent )
 end )
 
 hook.Add( "OnEntityCreated", "HelicopterGunshipInit", function( ent )
+	if not IsValid( ent ) then return end
+
+	local class = ent:GetClass()
+	if class ~= "npc_helicopter" and class ~= "npc_combinegunship" then return end
+
 	timer.Simple( 0.1, function()
 		if not IsValid( ent ) then return end
-		
-		local class = ent:GetClass()
-		if class ~= "npc_helicopter" and class ~= "npc_combinegunship" then return end
-		
+
 		ent.IsCustomDamageSystem = true
 	end )
 end )

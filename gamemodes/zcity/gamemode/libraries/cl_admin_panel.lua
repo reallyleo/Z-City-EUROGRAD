@@ -1146,6 +1146,14 @@ function PANEL:Build()
 		end, function() return get_esp().InAdminMode end)
 	end
 
+	-- the names of living people when they talk, normally you only see it from dead ones
+	local show_voice = GetConVar("zb_admin_show_voicechat")
+	if(show_voice)then
+		self:AddButton("Voice names", function()
+			show_voice:SetBool(!show_voice:GetBool())
+		end, function() return show_voice:GetBool() end)
+	end
+
 	local bottom = self:GetSectionEnd()
 
 	self:AddSection(function() return "Round" end, right_x, top, right_w, 2)

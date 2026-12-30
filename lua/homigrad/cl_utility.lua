@@ -691,38 +691,68 @@ players : 1 humans, 0 bots (20 max)
 
 		hg.playerInfo = hg.playerInfo or {}
 
-		local function UpdateVoiceDSP(listener, talker)
-			if not talker:IsSpeaking() then return end
-			if not IsValid(listener) or not IsValid(talker) or listener == talker then return end
+		-- players and props dont block voices, only the map and doors
+		local voice_tr = {mask = MASK_SOLID, filter = function(ent) return string.find(ent:GetClass(), "door", 1, true) != nil end}
+		local function voice_trace(from, to)
+			voice_tr.start = from
+			voice_tr.endpos = to
+			return util.TraceLine(voice_tr)
+		end
 
-			local trace = util.TraceLine({
-				start = listener:EyePos(),
-				endpos = talker:EyePos(),
-				mask = MASK_SOLID_BRUSHONLY,
-			})
+		local function on_radio(talker)
+			if talker:IsDormant() then return true end -- too far away, so it can only be a radio
 
-			local volume = (talker:WaterLevel() == 3) and 0.25 or (trace.Hit and 0.5 or 1)
+			local wep, own = talker:GetActiveWeapon(), lply:GetWeapon("weapon_walkie_talkie")
+			return IsValid(wep) and IsValid(own) and wep:GetClass() == "weapon_walkie_talkie" and wep:GetIsOn() and own:GetIsOn()
+				and math.Round(wep:GetHudFrequency(), 1) == math.Round(own:GetHudFrequency(), 1)
+		end
 
-			talker:SetVoiceVolumeScale(!hg.muteall and math.min(hg.playerInfo[talker:SteamID()] and hg.playerInfo[talker:SteamID()][2] or 1, volume) or 0)
+		local function voice_through_walls(talker)
+			if zb and (zb.ROUND_STATE == 0 or zb.ROUND_STATE == 3) then return 1 end -- everyone hears everyone then
+			if !talker:Alive() or on_radio(talker) then return 1 end
+			if talker.PlayerClassName == "Combine" and lply.PlayerClassName == "Combine" then return 1 end
+
+			local water = talker:WaterLevel() == 3 and 0.25 or 1
+			local ear, mouth = lply:EyePos(), talker:EyePos()
+			local tr = voice_trace(mouth, ear)
+			if !tr.Hit then return water end
+
+			local path = ear - mouth
+			local dist = path:Length()
+
+			-- floor or ceiling between
+			if math.abs(path.z) > dist * 0.4 then return math.min(water, 0.25) end
+
+			-- just around the corner or through an open door
+			local side = Vector(-path.y, path.x, 0):GetNormalized() * math.Clamp(dist * 0.18, 72, 180)
+			for i = -1, 1, 2 do
+				local corner = tr.HitPos + tr.HitNormal * 6 + side * i
+				if !voice_trace(mouth, corner).Hit and !voice_trace(corner, ear).Hit then return math.min(water, 0.65) end
+			end
+
+			-- thick wall or more than one
+			local back = voice_trace(ear, mouth)
+			return math.min(water, tr.HitPos:Distance(back.HitPos) > 96 and 0.15 or 0.4)
 		end
 
 		local cachedLerp = Lerp
 
 		local function mouthmove(ply)
-			ply:SetVoiceVolumeScale(!hg.muteall and (!hg.mutespect or ply:Alive()) and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) or 0)
+			if ply != lply and ply:IsSpeaking() then
+				if (ply.timedupdate or 0) < CurTime() then
+					ply.timedupdate = CurTime() + 0.2
+					ply.voice_target = voice_through_walls(ply)
+				end
+
+				ply.voice_walls = math.Approach(ply.voice_walls or ply.voice_target, ply.voice_target, FrameTime() * 3)
+			end
+
+			ply:SetVoiceVolumeScale(!hg.muteall and (!hg.mutespect or ply:Alive()) and (hg.playerInfo[ply:SteamID()] and hg.playerInfo[ply:SteamID()][2] or 1) * (ply.voice_walls or 1) or 0)
 
 			if not ply:Alive() then return end
 			
 			local ent = IsValid(ply.FakeRagdoll) and ply.FakeRagdoll or ply
 			
-			if ply:VoiceVolume() != 0 then
-				if (ply.timedupdate or 0) < CurTime() then
-					UpdateVoiceDSP(lply, ply)
-					
-					ply.timedupdate = CurTime() + 0.5
-				end
-			end
-
 			if lply:GetPos():DistToSqr(ent:GetPos()) > 1500 * 1500 then return end
 			
 			local flexes = {
@@ -1016,10 +1046,10 @@ players : 1 humans, 0 bots (20 max)
 		end
 		if (#hg.flashes <= 0) and (amtflashed2 <= 0) then return end
 		amtflashed = 0
-		for i = 1,#hg.flashes do
+		for i = #hg.flashes, 1, -1 do
 			flash = hg.flashes[i]
 
-			if (flash.time or 0) < CurTime() then table.remove(hg.flashes[i]) continue end
+			if (flash.time or 0) < CurTime() then table.remove(hg.flashes, i) continue end
 
 			local animpos = (flash.time - CurTime()) / flash.lentime
 			local size = flash.size

@@ -93,11 +93,10 @@ end
 
 function MODE.BreakOtherNeck(ply, other_ply, aim_ent)
 	if(other_ply:Alive())then
+		aim_ent.organism.spine3 = 1 -- before the kill, the body copies it
 		other_ply:Kill()
 		other_ply:ViewPunch(Angle(0, 0, -10))
 		hg.achievements.AddPlayerAchievement(ply, "neckbreak", 1)
-		
-		aim_ent.organism.spine3 = 1
 		
 		aim_ent:EmitSound("neck_snap_01.wav", 60, 100, 1, CHAN_AUTO)
 

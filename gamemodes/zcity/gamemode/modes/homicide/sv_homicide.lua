@@ -10,6 +10,7 @@ MODE.shouldfreeze = true
 
 MODE.PoliceAllowed = false
 MODE.OverrideSpawn = true
+MODE.SpawnsOnRoundStart = true
 
 MODE.LootSpawn = true
 MODE.LootOnTime = true
@@ -696,7 +697,7 @@ function MODE:Intermission()
 
 	for k, ply in player.Iterator() do
 		if ply:Team() == TEAM_SPECTATOR then continue end
-		ply:KillSilent()
+		if ply:Alive() then ply:KillSilent() end
 
 		ply.isPolice = false
 		ply.isTraitor = false
@@ -847,9 +848,7 @@ function MODE:Intermission()
 	
 	ent:SetModel(mdl)
 	
-	for i, ply in RandomPairs(player.GetAll()) do
-		ent:SetPos(ply:EyePos() + vector_up * 72)
-	end
+	ent:SetPos(zb:GetRandomSpawn() + vector_up * 136)
 
 	--[[local forced = false
 	local cntr = 32
@@ -1053,21 +1052,25 @@ function MODE:RoundThink()
 end
 
 function MODE:SpawnForce(teamtype, count)
-    local spawned = 0
-    local basepos = nil
-	local allPlayers = player.GetAll()
+	local players = {}
+	for _, ply in RandomPairs(player.GetAll()) do
+		if #players >= count then break end
+		if ply:Alive() or ply.isTraitor or ply:Team() == TEAM_SPECTATOR or (ply.afkTime2 or 0) > 60 then continue end
+		players[#players + 1] = ply
+	end
 
-    for i, ply in RandomPairs(allPlayers) do
-        if ply:Alive() or ply.isTraitor or ply:Team() == TEAM_SPECTATOR or ply.afkTime2 > 60 then continue end
-        if spawned >= count then break end
+	local basepos = zb:GetRandomSpawn()
+
+	-- one after another, all at once was a lag spike
+	zb.StaggerPlayers(players, function(ply, i)
+		if ply:Alive() or ply:Team() == TEAM_SPECTATOR then return end
 
         ply.isPolice = true
         ply.isTraitor = false
         ply.isGunner = false
         ply:Spawn()
 
-        if not basepos then
-            basepos = zb:GetRandomSpawn()            
+		if i == 1 then
 			ply:SetPos(basepos)
 		else
 			hg.tpPlayer(basepos, ply, i)
@@ -1076,15 +1079,13 @@ function MODE:SpawnForce(teamtype, count)
         if teamtype == "police" then
             self.Types[self.Type].PoliceEquipment(ply)
         elseif teamtype == "swat" then
-            self:EquipSWAT(ply, spawned + 1)
+            self:EquipSWAT(ply, i)
         elseif teamtype == "nationalguard" then
-            self:EquipNationalGuard(ply, spawned + 1)
+            self:EquipNationalGuard(ply, i)
         end
+	end)
 
-        spawned = spawned + 1
-    end
-
-    return spawned
+    return #players
 end
 
 local function tbl_Random(tbl) -- when you can't even say
@@ -1625,7 +1626,7 @@ function MODE.SpawnPlayers(spawn_with_subroles)
     end
 
 
-    for idx, current_ply in player.Iterator() do
+    zb.StaggerPlayers(all_players, function(current_ply)
         if(current_ply:Team() != TEAM_SPECTATOR)then
             current_ply.SubRole = nil
 
@@ -1634,7 +1635,7 @@ function MODE.SpawnPlayers(spawn_with_subroles)
             current_ply:GetRandomSpawn()
 
             if(!current_ply:Alive())then
-                continue
+                return
             end
 
             current_ply:SetSuppressPickupNotices(true)
@@ -1693,7 +1694,7 @@ function MODE.SpawnPlayers(spawn_with_subroles)
                 end
             end)
 
-            timer.Simple(0.2 * idx, function()
+            timer.Simple(zb.SpawnsDoneAt - CurTime() + 0.1, function() -- when everybody is there
                 if not IsValid(this_player) then return end
 
                 local traitor_amt = 0
@@ -1756,5 +1757,5 @@ function MODE.SpawnPlayers(spawn_with_subroles)
                 end
             end)
         end
-    end
+    end)
 end

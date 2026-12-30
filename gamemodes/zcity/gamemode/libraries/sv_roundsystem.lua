@@ -129,8 +129,23 @@ function zb:ShouldRoundEnd()
 	end
 end
 
+-- spawns people one after another so the server doesnt freeze
+function zb.StaggerPlayers(players, func)
+	if #players == 0 then return end
+
+	local saved, step = CurrentRound().saved, math.min(0.1, 1.5 / #players)
+	zb.SpawnsDoneAt = CurTime() + step * #players + 0.1
+
+	for i, ply in ipairs(players) do
+		timer.Simple(step * i, function()
+			if IsValid(ply) and zb.ROUND_STATE == 1 and CurrentRound().saved == saved then func(ply, i) end
+		end)
+	end
+end
+
 function zb:EndRoundThink()
-	if zb.ROUND_STATE == 1 and zb:ShouldRoundEnd() then zb:EndRound() end
+	-- not while people still spawn, or the round ends right away
+	if zb.ROUND_STATE == 1 and CurTime() > (zb.SpawnsDoneAt or 0) and zb:ShouldRoundEnd() then zb:EndRound() end
 	if zb.ROUND_STATE == 3 then
 		if !zb.END_TIME then
 			zb.END_TIME = (CurTime() + (CurrentRound().end_time or 5))
@@ -229,7 +244,7 @@ function zb:KillPlayers()
 		if ply:FlashlightIsOn() then ply:Flashlight(false) end
 
 		ply:KillSilent()
-		ply:Spawn()
+		if not mode.SpawnsOnRoundStart then ply:Spawn() end -- or they spawn twice
 		ply:SetPlayerClass()
 	end
 end

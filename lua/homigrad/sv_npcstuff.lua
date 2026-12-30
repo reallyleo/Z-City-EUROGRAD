@@ -343,6 +343,8 @@ local math_random, math_Rand = math.random, math.Rand
 		["npc_antlion_grub"] = 20,
 	}
 	hook.Add("OnEntityCreated", "toughnpcs", function(ent)
+		if not hg_toughnpcs:GetBool() or not IsValid(ent) or not npcToBuff[ent:GetClass()] then return end
+
 		timer.Simple(0.2, function()
 			if hg_toughnpcs:GetBool() and IsValid(ent) and ent:IsNPC() and npcToBuff[ent:GetClass()] then
 				ent:SetHealth(npcToBuff[ent:GetClass()])

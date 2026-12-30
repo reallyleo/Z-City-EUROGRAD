@@ -118,6 +118,7 @@ hg.settings:AddOpt("View","hg_gun_cam", "Gun camera (WIP Admin only)")
   --hg_newfakecam
 hg.settings:AddOpt("Sound","hg_dmusic", "Dynamic Music")
 hg.settings:AddOpt("Sound","hg_quietshots", "Enable/Disable Quietshoot Sounds")
+hg.settings:AddOpt("Sound","hg_voicetoggle", "Press once to talk, press again to stop")
 
 
 function hg.CreateCategory(ctgName, ParentPanel, yPos)
