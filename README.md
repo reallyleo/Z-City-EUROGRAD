@@ -56,7 +56,7 @@
 
 ## Version
 
-**Current version:** `1.5.0 EU`
+**Current version:** `1.5.1 EU`
 
 ## Credits
 
