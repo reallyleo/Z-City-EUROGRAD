@@ -52,11 +52,51 @@ local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vect
 	local hg_movement_weightmul_mul = CreateConVar("hg_movement_weightmul_mul", "1", {FCVAR_REPLICATED,FCVAR_ARCHIVE,FCVAR_NOTIFY}, "Multiply speed lose", 0.01, 5)
 
 	local vomitVPAng, vecZero = Angle(1, 0, 0), Vector()
+
+	--\\ Ping fix
+		-- your game replays the last moves until the server says they are ok, more of them with more ping
+		-- so it remembers how fast you were before every move, otherwise the replays use the newest speed and it feels jumpy
+		local old_moves = {}
+
+		local function load_old_move(ply, cmd)
+			local num = cmd:CommandNumber()
+			local old = old_moves[num % 256]
+
+			if old and old.num == num and old.ply == ply then
+				cmd:SetForwardMove(old.fm)
+				cmd:SetSideMove(old.sm)
+
+				ply.CurrentSpeed = old.speed
+				ply.MovementInertia = old.inertia and Vector(old.inertia)
+				ply.LastVelocity = old.vel
+				ply.LastVelocityLen = old.vel_len
+				ply.LastChangeVelocity = old.change
+				ply.move = old.move
+
+				return
+			end
+
+			old = old or {}
+			old_moves[num % 256] = old
+
+			old.num = num
+			old.ply = ply
+			old.fm = cmd:GetForwardMove()
+			old.sm = cmd:GetSideMove()
+			old.speed = ply.CurrentSpeed
+			old.inertia = ply.MovementInertia and Vector(ply.MovementInertia)
+			old.vel = ply.LastVelocity
+			old.vel_len = ply.LastVelocityLen
+			old.change = ply.LastChangeVelocity
+			old.move = ply.move
+		end
+	--//
+
 	hook.Add("SetupMove", "HG(StartCommand)", function(ply, mv, cmd)
 		--\\ DeltaTime
-			ply.LastStartCommand = ply.LastStartCommand or SysTime()
-			local delta_time = SysTime() - ply.LastStartCommand--FrameTime()
-			ply.LastStartCommand = SysTime()
+			-- every move is one tick, the real time is different on the server when you lag
+			local delta_time = engine.TickInterval()
+			if CLIENT then load_old_move(ply, cmd) end
 		--//
 
 		if(not IsValid(ply) or not ply:Alive())then
@@ -367,7 +407,7 @@ local Angle, Vector, AngleRand, VectorRand, math, hook, util, game = Angle, Vect
 
 			local forward_move, side_move = calc_forward_side_moves(ply.MovementInertia, ply_angles)
 
-			if(CLIENT)then
+			if(CLIENT and IsFirstTimePredicted())then -- only once, not for the replays
 				ply.MovementInertiaAddView = ply.MovementInertiaAddView or Angle(0,0,0)
 				ply.MovementInertiaAddView.r = ply.MovementInertiaAddView.r + side_move * delta_time * inertia_len * 0.03
 				ply.MovementInertiaAddView.p = ply.MovementInertiaAddView.p + math.abs(side_move) * delta_time * inertia_len * 0.01

@@ -153,6 +153,7 @@ What it does?:
 
 --\\Networking
 net.Receive("Abnormalties(SendOpenedPage)", function(len, ply)
+	if hg.NetSpam(ply, "Abnormalties(SendOpenedPage)", 5, 20) then return end
 	local page = net.ReadUInt(8)
 	local page_info = ABNORMALTIESHELP.Stats[page]
 

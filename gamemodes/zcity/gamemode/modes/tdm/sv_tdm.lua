@@ -261,6 +261,7 @@ local function Buy(ply, item, atts)
 end
 
 net.Receive("tdm_buyitem", function(len, ply)
+	if hg.NetSpam(ply, "tdm_buyitem", 10, 20) then return end
 	if(!CanBuy(ply))then return end
 
 	local category = MODE.BuyItems[net.ReadString()]
@@ -279,6 +280,7 @@ net.Receive("tdm_buyitem", function(len, ply)
 end)
 
 net.Receive("tdm_quickbuy", function(len, ply)
+	if hg.NetSpam(ply, "tdm_quickbuy", 2, 5) then return end
 	if(!CanBuy(ply))then return end
 
 	local bought = false

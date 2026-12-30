@@ -22,6 +22,32 @@ local function get_achievements()
 	return done, table.Count(created)
 end
 
+-- the menu shows how you looked before you got turned into a furry
+local furry_model = "models/eradium/protogen_player.mdl"
+local normal_look, normal_color
+
+local function get_look()
+	local ply = LocalPlayer()
+	local look, color = zb.GetPlayerLook(ply), ply:GetPlayerColor()
+	local furry = ply.PlayerClassName == "furry" or string.lower(look.model or "") == furry_model
+
+	-- the visor can stay on a bit longer than the class
+	for _, armor in ipairs(look.armor) do
+		if(armor[2] == "protovisor")then furry = true end
+	end
+
+	if(!furry)then
+		normal_look, normal_color = look, color
+	end
+
+	return normal_look or look, normal_color or color
+end
+
+-- also when the menu is closed, or it doesnt know how you looked before
+timer.Create("ZB_MenuCharacterLook", 1, 0, function()
+	if(IsValid(LocalPlayer()))then get_look() end
+end)
+
 local PANEL = {}
 
 function PANEL:Init()
@@ -51,16 +77,13 @@ function PANEL:IsHidden()
 end
 
 function PANEL:UpdateLook()
-	local ply = LocalPlayer()
-	local look = zb.GetPlayerLook(ply)
+	local look, color = get_look()
 	local id = util.TableToJSON(look)
 
 	if(self.LookID == id)then return end
 	self.LookID = id
 
 	if(IsValid(self.Portrait))then self.Portrait:Remove() end
-
-	local color = ply:GetPlayerColor()
 
 	self.Portrait = vgui.Create("ZB_EndPortrait", self)
 	self.Portrait:SetSize(S(330), self:GetTall())

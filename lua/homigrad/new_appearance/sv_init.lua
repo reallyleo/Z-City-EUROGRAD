@@ -115,6 +115,7 @@ function ApplyAppearance(Client,tAppearance,bRandom,bResponeIsValid,bUseCahsed)
 end
 
 net.Receive("Get_Appearance",function(len,client)
+    if hg.NetSpam(client, "Get_Appearance", 2, 10) then return end
     local tAppearance = net.ReadTable()
     local bRandom = net.ReadBool()
     if !APmodule.AppearanceValidater(tAppearance) then bRandom = true end
@@ -123,6 +124,7 @@ net.Receive("Get_Appearance",function(len,client)
 end)
 
 net.Receive("OnlyGet_Appearance",function(len,client)
+    if hg.NetSpam(client, "OnlyGet_Appearance", 2, 10) then return end
     local tAppearance = net.ReadTable()
     local bRandom = !tAppearance or table.IsEmpty(tAppearance)
     --client:ChatPrint(bRandom)

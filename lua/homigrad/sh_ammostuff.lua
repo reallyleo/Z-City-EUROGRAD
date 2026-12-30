@@ -3506,6 +3506,8 @@ if SERVER then
             return
         end
 
+        if cnt != cnt then return end -- not a number, gets through all the checks under this
+
         if cnt < 1 then
             ply:ChatPrint("You can't drop zero ammo")
             return

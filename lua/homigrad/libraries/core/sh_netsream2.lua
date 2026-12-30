@@ -88,8 +88,12 @@ if (SERVER) then
 	end;
 	
 	net.Receive("NetStreamDS", function(length, player)
+		if (hg.NetSpam(player, "NetStreamDS", 10, 20)) then return end;
+
 		local NS_DS_NAME = net.ReadString();
 		local NS_DS_LENGTH = net.ReadUInt(32);
+		if (NS_DS_LENGTH > length / 8) then return end; -- says its bigger than it is
+
 		local NS_DS_DATA = net.ReadData(NS_DS_LENGTH);
 		
 		if (NS_DS_NAME and NS_DS_DATA and NS_DS_LENGTH) then

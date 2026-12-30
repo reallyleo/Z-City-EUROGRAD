@@ -238,6 +238,7 @@ local hullscale = Vector(1, 1, 1)
 util.AddNetworkString("ZB_ChooseSpecPly")
 
 net.Receive("ZB_ChooseSpecPly",function(len,ply)
+	if hg.NetSpam(ply, "ZB_ChooseSpecPly", 10, 20) then return end
 	if ply:Alive() then return end
 	
 	local key = net.ReadInt(32)
@@ -399,6 +400,7 @@ end
 
 util.AddNetworkString("ZB_SpecMode")
 net.Receive("ZB_SpecMode",function(len,ply)
+	if hg.NetSpam(ply, "ZB_SpecMode", 0.5, 3) then return end
 	local bool = net.ReadBool()
 
 	local enable = !hook.Run("ZB_JoinSpectators", ply)

@@ -35,7 +35,7 @@ util.AddNetworkString("setupclass")
 -- new players need to know the classes of everybody who is already here
 gameevent.Listen("OnRequestFullUpdate")
 hook.Add("OnRequestFullUpdate", "PlayerClass", function(data)
-	local plySend = Player(data.userid)
+	local plySend = _G.Player(data.userid) -- Player is the metatable up there
 	if not IsValid(plySend) or plySend.gotClasses then return end
 	plySend.gotClasses = true
 

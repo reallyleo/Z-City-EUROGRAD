@@ -157,7 +157,47 @@ else
 	util.AddNetworkString("ZB_request_fullupdate")
 	util.AddNetworkString("zbFullUpdate")
 
+	--\\ Net spam
+		hg = hg or {}
+
+		-- put this in every net.Receive that players can send, returns true if he sends too much of it
+		-- rate = how many per second, burst = how many he can send at once
+		-- it only ignores the message and never kicks, because lag can send alot at once aswell
+		function hg.NetSpam(ply, name, rate, burst)
+			if !IsValid(ply) then return true end
+
+			local time = SysTime()
+			ply.net_spam = ply.net_spam or {}
+
+			local spam = ply.net_spam[name]
+			if !spam then
+				spam = {left = burst, last = time, blocked = 0}
+				ply.net_spam[name] = spam
+			end
+
+			spam.left = math.min(spam.left + (time - spam.last) * rate, burst)
+			spam.last = time
+
+			if spam.left >= 1 then
+				spam.left = spam.left - 1
+				return false
+			end
+
+			spam.blocked = spam.blocked + 1
+
+			-- so you can see who does it, not more than every 30 seconds
+			if spam.blocked >= 50 and (spam.nextlog or 0) < time then
+				print("[Net spam] " .. ply:Nick() .. " (" .. ply:SteamID() .. ") sent too much " .. name .. ", ignored " .. spam.blocked)
+				spam.nextlog = time + 30
+				spam.blocked = 0
+			end
+
+			return true
+		end
+	--//
+
 	net.Receive("ZB_request_fullupdate",function(len,ply)
+		if hg.NetSpam(ply, "ZB_request_fullupdate", 0.2, 2) then return end
 		if not IsValid(ply) or not ply.SyncVars then return end
 		ply:SyncVars()
 	end)

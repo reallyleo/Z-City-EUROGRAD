@@ -214,6 +214,8 @@ else
 	util.AddNetworkString("zChatTyping")
 
 	net.Receive("zChatMessage", function(len, ply)
+		if hg.NetSpam(ply, "zChatMessage", 2, 6) then return end
+
 		local text = net.ReadString()
 
 		local maxLen = maxLength:GetInt()
@@ -270,7 +272,11 @@ else
 	end)
 
 	net.Receive("zChatTyping", function(len, ply)
-		ply:SetNetVar("bIsTyping", net.ReadBool())
+		if hg.NetSpam(ply, "zChatTyping", 10, 20) then return end
+
+		-- everybody gets this one, so only when it changes
+		local typing = net.ReadBool()
+		if ply:GetNetVar("bIsTyping", false) != typing then ply:SetNetVar("bIsTyping", typing) end
 	end)
 
 	local META = FindMetaTable("Player")

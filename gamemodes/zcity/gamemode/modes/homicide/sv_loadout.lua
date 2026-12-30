@@ -71,6 +71,7 @@ function MODE.GiveTraitorLoadout(ply, mode)
 end
 
 net.Receive("HMCD_TraitorArmor", function(len, ply)
+	if hg.NetSpam(ply, "HMCD_TraitorArmor", 2, 5) then return end
 	local id = net.ReadString()
 	local item = MODE.LoadoutItemsByID[id]
 

@@ -223,6 +223,7 @@ end
 util.AddNetworkString("zb_xp_get")
 
 net.Receive("zb_xp_get",function(len,ply)
+    if hg.NetSpam(ply, "zb_xp_get", 30, 150) then return end
 
     local steamID64 = ply:SteamID64()
 
@@ -232,6 +233,7 @@ net.Receive("zb_xp_get",function(len,ply)
     end 
 
     local get_ply = net.ReadEntity()
+    if not IsValid(get_ply) or not get_ply:IsPlayer() then return end
 
     net.Start("zb_xp_get")
         --print( ply:GetExp() )

@@ -190,13 +190,16 @@ if SERVER then
     util.AddNetworkString("get_svPData")
 
     net.Receive( "get_svPData", function( len, ply )
+        if hg.NetSpam(ply, "get_svPData", 10, 30) then return end
+
         local ent = net.ReadEntity()
         local dataName = net.ReadString()
-        if not ent["Get"..dataName] then return end
+        if not IsValid(ent) or not ent:IsPlayer() then return end
+        if dataName != "Kills" and dataName != "Deaths" and dataName != "Suicides" then return end
         net.Start("get_svPData")
             net.WriteEntity( ent )
             net.WriteString( dataName )
-            net.WriteFloat( ent["Get"..dataName] and ent["Get"..dataName](ent) or 0 )
+            net.WriteFloat( ent["Get"..dataName](ent) )
         net.Send(ply)
     end)
 

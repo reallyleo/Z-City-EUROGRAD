@@ -105,6 +105,7 @@ local function SyncReady()
 end
 
 net.Receive("criresp_ready", function(len, ply)
+	if hg.NetSpam(ply, "criresp_ready", 1, 3) then return end
 	if zb.CROUND ~= "criresp" or zb.ROUND_STATE ~= 0 then return end
 	if assigned[ply] == nil then return end
 
@@ -118,6 +119,7 @@ net.Receive("criresp_over20", function(len, ply)
 end)
 
 net.Receive("criresp_custom", function(len, ply)
+	if hg.NetSpam(ply, "criresp_custom", 5, 20) then return end
 	local primary = net.ReadUInt(8)
 	local groups = net.ReadString()
 	if #groups > 48 then groups = "" end

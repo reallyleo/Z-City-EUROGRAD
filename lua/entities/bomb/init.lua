@@ -44,19 +44,20 @@ function BombInSite(pos, site)
 end
 
 net.Receive("bomb_enter",function(len, ply)
+	if hg.NetSpam(ply, "bomb_enter", 2, 4) then return end
 	if !ply:Alive() then return end
 	
 	local org = ply.organism
 
-	if !org.canmove then return end
+	if !org or !org.canmove then return end
 
 	local txt = net.ReadString()
-	local num = tonumber(txt)
+	if #txt != 6 or string.find(txt, "%D") then return end
 	
 	--ply:ChatPrint(txt)
 	local ent = ply.bomb
 	
-	if ent.isbomb then
+	if IsValid(ent) and ent.isbomb then
 		if not ent.active then
 			local isSandbox = engine.ActiveGamemode() == "sandbox"
 			if isSandbox or BombInSite(ent:GetPos(), 1) or BombInSite(ent:GetPos(), 2) then

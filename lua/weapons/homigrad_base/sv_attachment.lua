@@ -14,8 +14,11 @@ util.AddNetworkString("ZB_AttachAdd")
 util.AddNetworkString("ZB_AttachRemove")
 util.AddNetworkString("ZB_AttachDrop")
 net.Receive("ZB_AttachAdd", function(len, ply)
+	if hg.NetSpam(ply, "ZB_AttachAdd", 5, 10) then return end
+
 	local att = net.ReadString()
 	local wep = ply:GetActiveWeapon()
+	if not IsValid(wep) or not ply.inventory or not ply.inventory.Attachments or not ply.organism then return end
 	hg.AddAttachment(ply,wep,att)
 	//ply:SetNetVar("Inventory",ply.inventory)
 end)
@@ -40,6 +43,8 @@ function hg.AddAttachment(ply,wep,att)
 	for plc, tbl in pairs(hg.attachments) do
 		placement = tbl[att] and tbl[att][1] or placement
 	end
+
+	if not placement or not wep.attachments[placement] then return end
 
 	if not wep.attachments[placement].noblock then
 		local restrictAtt = hg.attachments[placement][att].restrictatt
@@ -159,6 +164,8 @@ function hg.AddAttachmentForce(ply,wep,att)
 end
 
 net.Receive("ZB_AttachRemove", function(len, ply)
+	if hg.NetSpam(ply, "ZB_AttachRemove", 5, 10) then return end
+
 	local att = net.ReadString()
 	local wep = ply:GetActiveWeapon()
 	if not IsValid(wep) or not wep.attachments then return end
@@ -175,7 +182,7 @@ net.Receive("ZB_AttachRemove", function(len, ply)
 		placement = tbl[att] and tbl[att][1] or placement
 	end
 
-	if not placement then return end
+	if not placement or not wep.attachments[placement] or not wep.availableAttachments[placement] then return end
 	if wep.attachments[placement][1] != att then return end
 	if table.IsEmpty(wep.attachments[placement]) or wep.attachments[placement][1] == "empty" then return end
 	if wep.availableAttachments[placement].cannotremove then return end
@@ -198,6 +205,9 @@ net.Receive("ZB_AttachRemove", function(len, ply)
 end)
 
 net.Receive("ZB_AttachDrop", function(len, ply)
+	if hg.NetSpam(ply, "ZB_AttachDrop", 4, 15) then return end
+	if not ply.inventory or not ply.inventory.Attachments then return end
+
 	local att = net.ReadString()
 	local placement = nil
 	for plc, tbl in pairs(hg.attachments) do

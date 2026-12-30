@@ -1,6 +1,7 @@
 util.AddNetworkString("NI_SelectWeapon")
 
 net.Receive("NI_SelectWeapon", function(len, ply)
+	if hg.NetSpam(ply, "NI_SelectWeapon", 10, 20) then return end
 	if not GetGlobalBool("RadialInventory", false) then return end
 
 	local wep = net.ReadEntity()

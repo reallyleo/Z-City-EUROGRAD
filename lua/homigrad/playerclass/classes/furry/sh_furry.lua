@@ -193,7 +193,8 @@ function CLASS.On(self, data)
 
 	hg.Fake(self, nil, true)
 	timer.Create("furry"..self:EntIndex(), 1.6, 1, function()
-		if IsValid(self) then
+		-- if he died or changed back before this he stayed a furry
+		if IsValid(self) and self.PlayerClassName == "furry" then
 			hg.SavePoses(self)
 			hg.FakeUp(self, true, true)
 

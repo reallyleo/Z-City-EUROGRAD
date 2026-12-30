@@ -38,7 +38,10 @@ else
 	util.AddNetworkString("changeAmmoType")
 
 	net.Receive("unload_ammo", function(len, ply)
+		if hg.NetSpam(ply, "unload_ammo", 3, 6) then return end
+
 		local wep = net.ReadEntity()
+		if not IsValid(wep) or wep:GetOwner() ~= ply then return end
         if ply:GetNWFloat("willsuicide", 0) > 0 then return end -- you cant escape.
         wep.drawBullet = nil
         if wep and wep:GetOwner() == ply and ishgweapon(wep) and wep:Clip1() > 0 and wep:CanUse() then
@@ -55,6 +58,8 @@ else
 	end)
 
 	net.Receive("changeAmmoType", function(len, ply)
+	    if hg.NetSpam(ply, "changeAmmoType", 5, 10) then return end
+
 	    local wep = net.ReadEntity()
 	    local type_ = net.ReadInt(4)
 	    if not IsValid(wep) then return end

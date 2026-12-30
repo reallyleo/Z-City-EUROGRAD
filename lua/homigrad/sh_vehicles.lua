@@ -107,6 +107,7 @@ if SERVER then
     end)
 
     net.Receive("SendVehicleRagBlacklist", function(len, ply)
+        if hg.NetSpam(ply, "SendVehicleRagBlacklist", 0.2, 2) then return end
         send(ply)
     end)
 else

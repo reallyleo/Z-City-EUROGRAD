@@ -26,6 +26,7 @@ function hg.CanEquipArmorPiece(ply, equipment)
 end
 
 net.Receive("hg_drop_equipment", function(len, ply)
+    if hg.NetSpam(ply, "hg_drop_equipment", 4, 10) then return end
     local equipment = net.ReadString()
 
     if equipment == "hg_flashlight" then
@@ -40,7 +41,7 @@ net.Receive("hg_drop_equipment", function(len, ply)
         ply:ConCommand("hg_dropkastet")
     end
 
-    if not ply.organism.canmove then return end
+    if not ply.organism or not ply.organism.canmove or not ply.armors then return end
 
     hg.DropArmor(ply, equipment)
 end)

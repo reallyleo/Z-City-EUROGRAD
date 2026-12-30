@@ -780,6 +780,7 @@ net.Receive("hg_admin_karma_settings", function(len, ply)
 end)
 
 net.Receive("open_guilt_menu",function(len, ply)
+    if hg.NetSpam(ply, "open_guilt_menu", 2, 5) then return end
     if ply:Alive() then return end
     local tbl = zb.HarmDoneKarma[ply] or {}
     net.Start("open_guilt_menu")
@@ -789,6 +790,7 @@ net.Receive("open_guilt_menu",function(len, ply)
 end)
 
 net.Receive("forgive_player", function(len, ply)
+    if hg.NetSpam(ply, "forgive_player", 5, 30) then return end
     if zb.KarmaDisabled then return end
     local ent = net.ReadEntity()
     if not IsValid(ent) or not zb.HarmDoneKarma[ply] then return end

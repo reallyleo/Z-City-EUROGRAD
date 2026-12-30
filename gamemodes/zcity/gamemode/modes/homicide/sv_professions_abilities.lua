@@ -499,6 +499,7 @@ local body_lines = {
 
 -- cooked food gives stamina when you eat it, the eating part is in weapon_bigconsumable and weapon_smallconsumable
 net.Receive("HMCD_CookFood", function(len, ply)
+	if hg.NetSpam(ply, "HMCD_CookFood", 2, 5) then return end
 	if not canUseJob(ply, "cook") then return end
 
 	local food = ply:GetActiveWeapon()
