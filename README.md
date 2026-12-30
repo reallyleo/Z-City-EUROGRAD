@@ -26,7 +26,9 @@
 - Hold E to give up when you are unconscious
 - Pump and auto shotguns remember which shell is loaded in which order, so you can mix them
 - New blood drip sounds
-- Levels go on after 10 and never end
+- Traitors can use the traps that TTT maps already have, look at one and hold E
+- New voice chat panel, and voices are quieter through walls, closed doors and water
+- You can press the voice key once to talk instead of holding it
 
 **Menus**
 - Blue EUROGRAD look
@@ -37,6 +39,7 @@
 **Admins**
 - One admin menu for modes, karma and giving items
 - Maximum karma can be set for everybody, a group or one player
+- "Voice names" shows who is talking
 
 **Removed**
 - Appearance shop and points, all clothes are free
@@ -63,6 +66,8 @@
 EUROGRAD by Leo.
 
 Z-City by uzelezz, Sadsalat, Mr.Point, Zac90, Deka and Mannytko. Get the original on [GitHub](https://github.com/uzelezz123/Z-City) or the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3657285193). If you want to donate to them, the links are on their GitHub page.
+
+COOP level order, doors and story NPCs are based on [Lambda](https://github.com/GMLambda/Lambda) by Zeh Matt (MIT License).
 
 ## License
 
