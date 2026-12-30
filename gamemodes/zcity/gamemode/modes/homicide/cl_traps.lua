@@ -1,9 +1,7 @@
--- the square you see on map traps as a traitor, hold E to use it
+-- the box you see on map traps as a traitor, hold E to use it
 local clr_panel = Color(20, 20, 28, 240)
 local clr_line = Color(80, 80, 100)
-local clr_dim = Color(165, 165, 175)
 local clr_red = Color(190, 0, 0)
-local clr_once = Color(216, 74, 74)
 
 local hold_time = 0.8
 local traps, next_search = {}, 0
@@ -28,85 +26,19 @@ local function wrap(text, font, max_w)
 	return lines
 end
 
--- goes around the square, starts at the top in the middle
-local function draw_progress(x, y, size, frac, thick)
-	local left = size * 4 * frac
-	local half = size / 2
-
-	local len = math.min(left, half)
-	surface.DrawRect(x + half, y, len, thick)
-	left = left - len
-
-	len = math.Clamp(left, 0, size)
-	surface.DrawRect(x + size - thick, y, thick, len)
-	left = left - len
-
-	len = math.Clamp(left, 0, size)
-	surface.DrawRect(x + size - len, y + size - thick, len, thick)
-	left = left - len
-
-	len = math.Clamp(left, 0, size)
-	surface.DrawRect(x, y + size - len, thick, len)
-	left = left - len
-
-	surface.DrawRect(x, y, math.Clamp(left, 0, half), thick)
-end
-
 local function draw_trap(ent, x, y, dist)
-	local S = zb.MenuScale
-	local size, pad = S(44), S(10)
 	local wait = math.max(ent:GetNextUseTime() - CurTime(), 0)
-	local lines = wrap(ent:GetDescription(), "ZCity_SuperTiny", S(280))
-
-	local info = "Hold to use, " .. math.max(math.Round(dist * 0.01905), 1) .. " m"
-	if(wait > 0)then
-		info = "Ready in " .. math.ceil(wait) .. " s"
-	elseif(ent:GetDelay() < 0)then
-		info = "Works only once"
-	end
-
-	surface.SetFont("ZCity_VerySuperTiny")
-	local w, info_h = surface.GetTextSize(info)
-
-	surface.SetFont("ZCity_SuperTiny")
-	local _, line_h = surface.GetTextSize("A")
-	for _, line in ipairs(lines) do
-		w = math.max(w, (surface.GetTextSize(line)))
-	end
-
-	w = w + pad * 2
-	local h = math.max(size, line_h * #lines + info_h + pad)
-	x = math.Clamp(math.Round(x - size / 2), 0, ScrW() - size - w - S(8))
-	y = math.Clamp(math.Round(y - size / 2), 0, ScrH() - h)
-
-	surface.SetDrawColor(clr_panel)
-	surface.DrawRect(x, y, size, size)
+	local lines = wrap(ent:GetDescription(), "ZCity_Tiny", zb.MenuScale(280))
+	local title = table.remove(lines, 1)
 
 	if(wait > 0)then
-		local fill = size * (1 - math.min(wait / math.max(ent:GetDelay(), 1), 1))
-		surface.SetDrawColor(clr_line.r, clr_line.g, clr_line.b, 120)
-		surface.DrawRect(x, y + size - fill, size, fill)
+		lines[#lines + 1] = "Ready in " .. math.ceil(wait) .. " s"
+	else
+		lines[#lines + 1] = "Hold " .. string.upper(input.LookupBinding("+use") or "E") .. " to use, " .. math.max(math.Round(dist * 0.01905), 1) .. " m"
+		if(ent:GetDelay() < 0)then lines[#lines + 1] = "Works only once" end
 	end
 
-	surface.SetDrawColor(clr_line)
-	surface.DrawOutlinedRect(x, y, size, size, 1)
-	surface.SetDrawColor(clr_red)
-	draw_progress(x, y, size, progress, S(3))
-
-	local key = wait > 0 and math.ceil(wait) or string.upper(input.LookupBinding("+use") or "E")
-	draw.SimpleText(key, "ZCity_Tiny", x + size / 2, y + size / 2, wait > 0 and clr_dim or color_white, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-
-	x = x + size + S(8)
-	surface.SetDrawColor(clr_panel)
-	surface.DrawRect(x, y, w, h)
-	surface.SetDrawColor(clr_line)
-	surface.DrawOutlinedRect(x, y, w, h, 1)
-
-	local text_y = y + (h - line_h * #lines - info_h) / 2
-	for i, line in ipairs(lines) do
-		draw.SimpleText(line, "ZCity_SuperTiny", x + pad, text_y + line_h * (i - 1), wait > 0 and clr_dim or color_white)
-	end
-	draw.SimpleText(info, "ZCity_VerySuperTiny", x + pad, text_y + line_h * #lines, wait <= 0 and ent:GetDelay() < 0 and clr_once or clr_dim)
+	hg.DrawHintBox(x, y + zb.MenuScale(12), title, lines, progress > 0 and "Activating " .. math.Round(progress * 100) .. "%")
 end
 
 hook.Add("HUDPaint", "HMCD_Traps", function()

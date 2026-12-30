@@ -710,6 +710,36 @@ function hg.BasicHudHint(ent, trace)
 	end
 end
 
+-- same box as on doors but for other stuff, y is the top, returns how big it is
+local clr_box, clr_box_text = Color(0, 0, 0, 200), Color(125, 125, 125)
+function hg.DrawHintBox(x, y, title, lines, below)
+	surface.SetFont("ZCity_Tiny")
+
+	local w, line_h = surface.GetTextSize(title)
+	for _, line in ipairs(lines) do
+		w = math.max(w, (surface.GetTextSize(line)))
+	end
+
+	w = w + 5
+	local h = line_h * (#lines + 1) + 5
+	local full_h = h + line_h * 1.5
+
+	-- traps can be on the edge of the screen
+	x = math.Clamp(x, w / 2, ScrW() - w / 2)
+	y = math.Clamp(y, 0, ScrH() - full_h)
+
+	draw.RoundedBox(2, x - w / 2, y, w, h, clr_box)
+	draw.SimpleText(title, "ZCity_Tiny", x, y + 2.5, color_white, TEXT_ALIGN_CENTER)
+
+	for i, line in ipairs(lines) do
+		draw.SimpleText(line, "ZCity_Tiny", x, y + 2.5 + line_h * i, clr_box_text, TEXT_ALIGN_CENTER)
+	end
+
+	if below then
+		draw.SimpleText(below, "ZCity_Tiny", x, y + h + line_h * 0.5, color_white, TEXT_ALIGN_CENTER)
+	end
+end
+
 local leg = Material("zbattle/medical/broken_bone.png", "")
 
 local white = Color(255, 255, 255, 255)
