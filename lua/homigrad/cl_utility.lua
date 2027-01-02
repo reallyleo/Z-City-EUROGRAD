@@ -256,6 +256,12 @@ players : 1 humans, 0 bots (20 max)
 			ViewPunch2(AngleRand(-1,1) * dist / 100)
 		end)
 
+		net.Receive("util.Suppression", function()
+			local howmuch = net.ReadFloat()
+
+			Suppress(howmuch)
+		end)
+
 		local anguse = Angle(0,0,0)
 		s_suppression = s_suppression or 0
 		hook.Add("PostEntityFireBullets","bulletsuppression2",function(ent,bullet)

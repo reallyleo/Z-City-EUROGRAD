@@ -41,8 +41,8 @@ MODE.LootTable = {
 		{0.9,"weapon_betablock"},
 		{0.5,"weapon_adrenaline"},
 
-		{0.65,"ent_armor_mask2"},
-		{0.27, "ent_armor_helmet2"},
+		{0.65,"ent_new_armor_gasmask1"},
+		{0.27, "ent_new_armor_helmet2"},
 	}},
 	{20,{
 		{12,"weapon_hammer"},
@@ -92,9 +92,9 @@ MODE.LootTable = {
 		{10,"*sight*"},
 		{7,"*barrel*"},
 
-		{7,"ent_armor_helmet7"},
-		{5,"ent_armor_vest7"},
-		{8, "ent_armor_helmet2"},
+		{7,"ent_new_armor_helmet6"},
+		{5,"ent_new_armor_vest3"},
+		{8, "ent_new_armor_helmet2"},
 	}},
 	{9,{
 		{6,"*sight*"},
@@ -123,10 +123,9 @@ MODE.LootTable = {
 		{4, "weapon_flintlock"},
 	}},
 	{4,{
-		{5,"ent_armor_vest3"},
-		{5,"ent_armor_helmet1"},
-		{2,"ent_armor_vest4"},
-		{2, "ent_armor_helmet5"},
+		{5,"ent_new_armor_vest3"},
+		{5,"ent_new_armor_helmet1"},
+		{2,"ent_new_armor_vest4"},
 	}},
 	{2, {
 		{4,"weapon_remington870"},

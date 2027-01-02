@@ -1781,6 +1781,7 @@ function util.ScreenShake(vPos, nAmplitude, nFrequency, nDuration, nRadius, bAir
 			net.WriteFloat(nRadius)
 			net.WriteBool(bAirshake)
 		net.Send(crf)
+		return crf
 	elseif CLIENT then -- CLIENT SIDE
 		nRadius = nRadius or (nAmplitude * 100)
 		ScreenShakers[#ScreenShakers + 1] = {
@@ -1867,7 +1868,15 @@ if CLIENT then
 	end)
 end
 --//
+	if SERVER then
+		util.AddNetworkString("util.Suppression")
 
+		function util.AddSupression(ply, howmuch)
+			net.Start("util.Suppression")
+				net.WriteFloat(howmuch)
+			net.Send(ply)
+		end
+	end
 --\\
 	hg_suppression_viewpunch = CreateConVar("hg_suppression_viewpunch", "1", {FCVAR_REPLICATED,FCVAR_ARCHIVE,FCVAR_NOTIFY}, "Enable viewpunching when you on suppressed", 0, 1)
 --//
