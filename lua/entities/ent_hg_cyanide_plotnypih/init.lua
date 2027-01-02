@@ -55,7 +55,7 @@ function ENT:Think()
 			if not ent.organism.owner:IsPlayer() then continue end
 			if util.TraceLine({start = pos,endpos = ent:GetPos(),filter = {self,ent},mask = MASK_SOLID_BRUSHONLY}).Hit then continue end
 
-			if (ent.organism.owner.armors["face"] != "mask2") and ent.PlayerClassName ~= "Combine" and (math.random(2) == 1) then
+			if (ent.organism.owner.armors["face"] != "mask2") and !ent.organism.respProtection and ent.PlayerClassName ~= "Combine" and (math.random(2) == 1) then
 				local dmg = DamageInfo()
 				dmg:SetDamage(2)
 				dmg:SetDamageType(DMG_NERVEGAS)

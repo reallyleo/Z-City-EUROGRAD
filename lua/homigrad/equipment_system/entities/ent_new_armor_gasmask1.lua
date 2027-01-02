@@ -140,3 +140,17 @@ ENT.FeMale.ModelSize = 1
 --//
 local filename = string.StripExtension(string.GetFileFromFilename( GetCurrentLuaFile() ))
 scripted_ents.Register(ENT, filename)
+
+
+function ENT:OnWear(entUser)
+    if entUser.organism then 
+	    entUser.organism.respProtection = true
+    end
+end
+
+function ENT:OnUnwear(entUser)
+    if entUser.organism then 
+	    entUser.organism.respProtection = false
+    end
+end
+--.organism.respProtection
