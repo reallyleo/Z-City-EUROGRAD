@@ -339,7 +339,15 @@ bulletHit = function(ply, tr, dmgInfo, bullet, Weapon)
 	local dist = trStart:DistToSqr(trPos)
 	if dist <= 160000 and (math.random(3) == 2 or force >= 35) and tr.Entity:IsWorld() and allowedMats[tr.MatType] then
 		util.Decal("Impact.ShootAdd" .. math.random(shootDecalRand), trPos + trNormal, trPos - trNormal)
-		util.ScreenShake(trPos, 3, 1, 1, 128)
+		local shaked = util.ScreenShake(trPos, 3, 1, 1, 8)
+		local players = shaked:GetPlayers()
+		if #players > 0 then
+			for i = 1, #players do
+				local ply = players[i]
+				util.AddSupression(ply, force/10)
+				ply:ViewPunch(AngleRand(1,-1)*force/50)
+			end
+		end
 	end
 	
 	-- if force >= 35 and dist <= 1400000 and (math.random(3) == 2 or force >= 45) and !tr.Entity:IsRagdoll() then
